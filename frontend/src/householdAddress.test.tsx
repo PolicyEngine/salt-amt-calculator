@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import Page from '@/app/page';
-import { setHouseholdParams } from './householdAddress';
+import { reloadOnHouseholdLink, setHouseholdParams } from './householdAddress';
 
 vi.mock('@/app/AppClient', () => ({ default: () => null }));
 
@@ -30,12 +30,18 @@ it.each([
     `?${HOUSEHOLD}&utm_source=newsletter&gclid=abc`,
     `?utm_source=newsletter&gclid=abc#${HOUSEHOLD}`,
   ],
+  ...['gbraid', 'wbraid', 'dclid', 'fbclid', '_gl'].map((tag) => [
+    `an older link with ${tag}`,
+    `?${HOUSEHOLD}&${tag}=abc`,
+    `?${tag}=abc#${HOUSEHOLD}`,
+  ]),
   ['an older embedded link', `?embedded=true&${HOUSEHOLD}`, `?embedded=true#${HOUSEHOLD}`],
   ['an older link to a section', `?${HOUSEHOLD}#questions`, `#${HOUSEHOLD}`],
   ['an older link with something else after the #', `?${HOUSEHOLD}#section=questions`, `#${HOUSEHOLD}`],
   ['a newer link', `#${HOUSEHOLD}`, `#${HOUSEHOLD}`],
   ['a newer link with an unknown tag', `?mc_cid=1#${HOUSEHOLD}`, `#${HOUSEHOLD}`],
   ['a page with no household', '', ''],
+  ['a section with no household', '#questions', '#questions'],
 ])('%s ends with its household only after the #', (_label, opened, expected) => {
   open(PATH + opened);
   runPageScript();
@@ -64,9 +70,24 @@ it('keeps campaign tags when the household changes or is not shared', () => {
   expect(address()).toBe(`${PATH}?utm_source=newsletter`);
 });
 
-it('passes on the state Next keeps, so that its router leaves the address alone', () => {
+it('writes the address past the copy Next made of replaceState, which writes it again later', () => {
   window.history.replaceState({ __NA: true }, '', PATH);
+  const wrapped = vi.spyOn(window.history, 'replaceState');
   setHouseholdParams(HOUSEHOLD);
   expect(address()).toBe(`${PATH}#${HOUSEHOLD}`);
+  expect(wrapped).not.toHaveBeenCalled();
   expect(window.history.state).toEqual({ __NA: true });
+});
+
+it('goes to the top, then loads the page again, for another household link', () => {
+  const calls: string[] = [];
+  vi.stubGlobal('window', Object.assign(new EventTarget(), {
+    location: { hash: '#state=CA', reload: () => calls.push('reload') },
+    scrollTo: (x: number, y: number) => calls.push(`scroll to ${x}, ${y}`),
+  }));
+  const stop = reloadOnHouseholdLink();
+  window.dispatchEvent(new Event('hashchange'));
+  stop();
+  vi.unstubAllGlobals();
+  expect(calls).toEqual(['scroll to 0, 0', 'reload']);
 });

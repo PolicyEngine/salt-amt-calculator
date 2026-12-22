@@ -1,7 +1,9 @@
 /**
  * The household goes after the # in the address. Browsers never send that part
- * to a server or to the next page. Google Analytics leaves it out of the page
- * address, but records the ? part, where older links keep the household.
+ * to a server or to the next page. The ? part, where older links keep the
+ * household, goes to both, and Google Analytics records it. Analytics can still
+ * read the whole address when someone comes Back to a page the browser kept in
+ * memory, so test that before turning Analytics on here.
  */
 
 /** Finds a household after a #, whole or in part, by the names this app uses. */
@@ -53,10 +55,14 @@ export function setHouseholdParams(params: string): void {
   // The page is about to reload with the new household, so leave it there.
   if (isNewHousehold()) return;
   const { pathname, search } = window.location;
-  // Pass on the state Next keeps here. Without it, Next's router writes the same
-  // address again a moment later, which could undo a link opened in between.
-  const { state } = window.history;
-  window.history.replaceState(state, '', `${pathname}${search}${params && `#${params}`}`);
+  // Next wraps history.replaceState and writes the same address again a moment
+  // later, which could undo a link opened in between.
+  window.History.prototype.replaceState.call(
+    window.history,
+    window.history.state,
+    '',
+    `${pathname}${search}${params && `#${params}`}`,
+  );
   current = window.location.hash;
 }
 
