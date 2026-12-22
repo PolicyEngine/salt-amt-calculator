@@ -50,7 +50,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <PolicyEngineShell country="us">
+        <PolicyEngineShell country="us" headerProps={{ countries: [] }}>
         {children}
               </PolicyEngineShell>
       </body>
