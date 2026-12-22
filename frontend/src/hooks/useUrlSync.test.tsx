@@ -89,14 +89,14 @@ it.each(['questions', 'section=questions'])('stays on the page for a link to #%s
   expect(reload).not.toHaveBeenCalled();
 });
 
-it('still tells an embedding page about changes, and still follows its slide', () => {
+it('sends an embedding page nothing, and still follows its slide', () => {
   const post = vi.fn();
   vi.spyOn(window, 'parent', 'get').mockReturnValue({ postMessage: post } as unknown as Window);
   window.history.replaceState(null, '', `/?embedded=true&${FIRST}`);
   renderHook(() => useUrlSync());
   finishTimers();
   expect(window.location.search).toBe('?embedded=true');
-  expect(post).toHaveBeenLastCalledWith({ type: 'urlUpdate', params: FIRST }, '*');
+  expect(post).not.toHaveBeenCalled();
   act(() => window.dispatchEvent(new MessageEvent('message', { data: { type: 'setParams', params: 'slide=5' } })));
   expect(useStore.getState().slideIndex).toBe(5);
 });
