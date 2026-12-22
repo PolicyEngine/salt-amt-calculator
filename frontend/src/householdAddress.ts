@@ -6,8 +6,8 @@
  * memory, so test that before turning Analytics on here.
  */
 
-/** Finds a household after a #, whole or in part, by the names this app uses. */
-export const HOUSEHOLD = /[#&](state|income|propertyTax|married|children|slide|baseline)=/;
+/** The names of a household's answers in the address. Some of them are enough. */
+export const HOUSEHOLD = ['state', 'income', 'propertyTax', 'married', 'children', 'slide', 'baseline'];
 
 /**
  * Move an older link's household after the #. A short list of campaign tags
@@ -15,25 +15,33 @@ export const HOUSEHOLD = /[#&](state|income|propertyTax|married|children|slide|b
  * Any other tag goes. The page runs this as an inline script before Analytics
  * loads, so it can't use anything outside itself: give it HOUSEHOLD.
  */
-export function moveHouseholdOutOfQuery(isHousehold: RegExp): void {
+export function moveHouseholdOutOfQuery(names: string[]): void {
   const { search, pathname, hash } = window.location;
   const kept = new URLSearchParams();
-  const household = new URLSearchParams();
+  const older = new URLSearchParams();
   new URLSearchParams(search).forEach((value, key) => {
-    const stays = /^(embedded|utm_\w+|gclid|gbraid|wbraid|dclid|fbclid|_gl)$/.test(key);
-    (stays ? kept : household).append(key, value);
+    const stays = /^(utm_.*|embedded|gclid|gbraid|wbraid|dclid|fbclid|_gl)$/.test(key);
+    (stays ? kept : older).append(key, value);
   });
-  if (!household.toString()) return;
-  // A newer link already has its household after the #. Anything else in the
-  // query, such as a newsletter's own tag, must not replace it.
-  const moved = isHousehold.test(hash) ? hash : `#${household}`;
+  if (!older.toString()) return;
+  // A newer link already has its household after the #. An older link's answers
+  // fill in any it lacks. Another tag, such as a newsletter's own, must not.
+  const newer = new URLSearchParams(hash.slice(1));
+  let moved = older;
+  if (names.some((name) => newer.get(name))) {
+    moved = newer;
+    for (const name of names) {
+      const value = older.get(name);
+      if (value && !newer.get(name)) newer.set(name, value);
+    }
+  }
   const query = kept.toString();
   // Analytics can wrap history.replaceState, which would show it the old address.
   window.History.prototype.replaceState.call(
     window.history,
     window.history.state,
     '',
-    `${pathname}${query && `?${query}`}${moved}`,
+    `${pathname}${query && `?${query}`}#${moved}`,
   );
 }
 
@@ -41,8 +49,11 @@ export function moveHouseholdOutOfQuery(isHousehold: RegExp): void {
 let current = '';
 
 /** Whether someone has opened another household link in this tab since then. */
-const isNewHousehold = () =>
-  HOUSEHOLD.test(window.location.hash) && window.location.hash !== current;
+const isNewHousehold = () => {
+  const { hash } = window.location;
+  const params = new URLSearchParams(hash.slice(1));
+  return hash !== current && HOUSEHOLD.some((name) => params.get(name));
+};
 
 /** The household in the address, if there is one. */
 export function householdParams(): string {
