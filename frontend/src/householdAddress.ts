@@ -1,16 +1,19 @@
 /**
  * The household goes after the # in the address. Browsers never send that part
- * to a server or to the next page, and Google Analytics leaves it out. It does
- * record the ? part, where older links keep the household.
+ * to a server or to the next page. Google Analytics leaves it out of the page
+ * address, but records the ? part, where older links keep the household.
  */
 
+/** Finds a household after a #, whole or in part, by the names this app uses. */
+export const HOUSEHOLD = /[#&](state|income|propertyTax|married|children|slide|baseline)=/;
+
 /**
- * Move an older link's household after the #. Campaign tags stay, because
- * Analytics needs them, and so does the flag set by pages that embed this app.
- * The page runs this as an inline script before Analytics loads, so it can't
- * use anything outside itself.
+ * Move an older link's household after the #. A short list of campaign tags
+ * stays for Analytics, and so does the flag set by pages that embed this app.
+ * Any other tag goes. The page runs this as an inline script before Analytics
+ * loads, so it can't use anything outside itself: give it HOUSEHOLD.
  */
-export function moveHouseholdOutOfQuery(): void {
+export function moveHouseholdOutOfQuery(isHousehold: RegExp): void {
   const { search, pathname, hash } = window.location;
   const kept = new URLSearchParams();
   const household = new URLSearchParams();
@@ -21,7 +24,7 @@ export function moveHouseholdOutOfQuery(): void {
   if (!household.toString()) return;
   // A newer link already has its household after the #. Anything else in the
   // query, such as a newsletter's own tag, must not replace it.
-  const moved = hash.includes('=') ? hash : `#${household}`;
+  const moved = isHousehold.test(hash) ? hash : `#${household}`;
   const query = kept.toString();
   // Analytics can wrap history.replaceState, which would show it the old address.
   window.History.prototype.replaceState.call(
@@ -32,13 +35,29 @@ export function moveHouseholdOutOfQuery(): void {
   );
 }
 
+/** What this page last read or wrote after the #. */
+let current = '';
+
+/** Whether someone has opened another household link in this tab since then. */
+const isNewHousehold = () =>
+  HOUSEHOLD.test(window.location.hash) && window.location.hash !== current;
+
 /** The household in the address, if there is one. */
-export const householdParams = () => window.location.hash.slice(1);
+export function householdParams(): string {
+  current = window.location.hash;
+  return current.slice(1);
+}
 
 /** Put a household in the address, or take it out if there is none to share. */
 export function setHouseholdParams(params: string): void {
+  // The page is about to reload with the new household, so leave it there.
+  if (isNewHousehold()) return;
   const { pathname, search } = window.location;
-  window.history.replaceState(null, '', `${pathname}${search}${params && `#${params}`}`);
+  // Pass on the state Next keeps here. Without it, Next's router writes the same
+  // address again a moment later, which could undo a link opened in between.
+  const { state } = window.history;
+  window.history.replaceState(state, '', `${pathname}${search}${params && `#${params}`}`);
+  current = window.location.hash;
 }
 
 /**
@@ -47,7 +66,7 @@ export function setHouseholdParams(params: string): void {
  */
 export function reloadOnHouseholdLink(): () => void {
   const reload = () => {
-    if (!householdParams().includes('=')) return;
+    if (!isNewHousehold()) return;
     window.scrollTo(0, 0);
     window.location.reload();
   };

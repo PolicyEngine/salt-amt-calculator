@@ -7,6 +7,7 @@
 import { useEffect, useCallback } from 'react';
 import { useStore } from '@/store';
 import {
+  HOUSEHOLD,
   householdParams,
   moveHouseholdOutOfQuery,
   reloadOnHouseholdLink,
@@ -36,7 +37,7 @@ export function useUrlSync() {
 
   // Parse URL params on mount
   useEffect(() => {
-    moveHouseholdOutOfQuery();
+    moveHouseholdOutOfQuery(HOUSEHOLD);
     const params = new URLSearchParams(householdParams());
     const urlParams: UrlParams = {
       state: params.get('state') || undefined,

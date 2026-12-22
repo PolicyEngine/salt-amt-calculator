@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import Page from '@/app/page';
-import { reloadOnHouseholdLink, setHouseholdParams } from './householdAddress';
+import { setHouseholdParams } from './householdAddress';
 
 vi.mock('@/app/AppClient', () => ({ default: () => null }));
 
@@ -32,6 +32,7 @@ it.each([
   ],
   ['an older embedded link', `?embedded=true&${HOUSEHOLD}`, `?embedded=true#${HOUSEHOLD}`],
   ['an older link to a section', `?${HOUSEHOLD}#questions`, `#${HOUSEHOLD}`],
+  ['an older link with something else after the #', `?${HOUSEHOLD}#section=questions`, `#${HOUSEHOLD}`],
   ['a newer link', `#${HOUSEHOLD}`, `#${HOUSEHOLD}`],
   ['a newer link with an unknown tag', `?mc_cid=1#${HOUSEHOLD}`, `#${HOUSEHOLD}`],
   ['a page with no household', '', ''],
@@ -39,6 +40,12 @@ it.each([
   open(PATH + opened);
   runPageScript();
   expect(address()).toBe(PATH + expected);
+});
+
+it.each(HOUSEHOLD.split('&'))('counts a newer link with only %s as a household', (part) => {
+  open(`${PATH}?${HOUSEHOLD}#${part}`);
+  runPageScript();
+  expect(address()).toBe(`${PATH}#${part}`);
 });
 
 it('never shows an older address to the copy Analytics made of replaceState', () => {
@@ -57,22 +64,9 @@ it('keeps campaign tags when the household changes or is not shared', () => {
   expect(address()).toBe(`${PATH}?utm_source=newsletter`);
 });
 
-it('reloads for another household link in the same tab, but not for a section', async () => {
-  open(`${PATH}#${HOUSEHOLD}`);
-  // jsdom can't reload, so check the step just before it.
-  const beforeReload = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
-  vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  const stop = reloadOnHouseholdLink();
-  const go = async (hash: string) => {
-    const changed = new Promise((resolve) =>
-      window.addEventListener('hashchange', resolve, { once: true }),
-    );
-    window.location.hash = hash;
-    await changed;
-  };
-  await go('questions');
-  expect(beforeReload).not.toHaveBeenCalled();
-  await go(HOUSEHOLD);
-  expect(beforeReload).toHaveBeenCalledTimes(1);
-  stop();
+it('passes on the state Next keeps, so that its router leaves the address alone', () => {
+  window.history.replaceState({ __NA: true }, '', PATH);
+  setHouseholdParams(HOUSEHOLD);
+  expect(address()).toBe(`${PATH}#${HOUSEHOLD}`);
+  expect(window.history.state).toEqual({ __NA: true });
 });
