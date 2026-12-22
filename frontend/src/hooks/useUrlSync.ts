@@ -6,6 +6,13 @@
 
 import { useEffect, useCallback } from 'react';
 import { useStore } from '@/store';
+import {
+  HOUSEHOLD,
+  householdParams,
+  moveHouseholdOutOfQuery,
+  reloadOnHouseholdLink,
+  setHouseholdParams,
+} from '@/householdAddress';
 import type { HouseholdInput, BaselineScenario } from '@/types';
 
 interface UrlParams {
@@ -30,7 +37,8 @@ export function useUrlSync() {
 
   // Parse URL params on mount
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
+    moveHouseholdOutOfQuery(HOUSEHOLD);
+    const params = new URLSearchParams(householdParams());
     const urlParams: UrlParams = {
       state: params.get('state') || undefined,
       income: params.get('income') || undefined,
@@ -62,6 +70,8 @@ export function useUrlSync() {
     }
   }, [setHousehold, setBaselineScenario, setSlideIndex]);
 
+  useEffect(reloadOnHouseholdLink, []);
+
   // Update URL when state changes
   const syncToUrl = useCallback(() => {
     const params = new URLSearchParams();
@@ -73,8 +83,7 @@ export function useUrlSync() {
     params.set('slide', slideIndex.toString());
     params.set('baseline', baselineScenario);
 
-    const newUrl = `${window.location.pathname}?${params.toString()}`;
-    window.history.replaceState(null, '', newUrl);
+    setHouseholdParams(params.toString());
 
     // Send postMessage to parent (for iframe embedding)
     if (window.parent !== window) {
