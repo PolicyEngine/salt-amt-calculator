@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * Hook for syncing state with URL parameters and postMessage for iframe embedding.
+ * Hook for syncing state with URL parameters. An embedding page can set the slide with postMessage.
  */
 
 import { useEffect, useCallback } from 'react';
@@ -84,17 +84,6 @@ export function useUrlSync() {
     params.set('baseline', baselineScenario);
 
     setHouseholdParams(params.toString());
-
-    // Send postMessage to parent (for iframe embedding)
-    if (window.parent !== window) {
-      window.parent.postMessage(
-        {
-          type: 'urlUpdate',
-          params: params.toString(),
-        },
-        '*'
-      );
-    }
   }, [household, slideIndex, baselineScenario]);
 
   // Sync to URL on state changes (debounced)
