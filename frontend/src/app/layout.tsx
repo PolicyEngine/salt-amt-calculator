@@ -3,7 +3,6 @@ import "@policyengine/ui-kit/styles.css";
 
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
-import Script from 'next/script';
 
 // The canonical address: policyengine.org serves this app through a zone
 // rewrite, so links and link previews name it, not the Vercel deployment.
@@ -16,6 +15,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: TITLE,
   description: DESCRIPTION,
+  // Pages reached from here must not get the household in the address.
+  referrer: 'strict-origin',
   authors: [{ name: 'PolicyEngine' }],
   alternates: {
     canonical: SITE_URL,
@@ -52,22 +53,6 @@ export default function RootLayout({
         <PolicyEngineShell country="us">
         {children}
               </PolicyEngineShell>
-        {/* Google Analytics: policyengine.org's GA4 property; this app is served at
-         * policyengine.org/us/salternative through a rewrite, where the main site's GA does not reach. */}
-        {process.env.NODE_ENV === 'production' && (
-          <>
-            <Script
-              src="https://www.googletagmanager.com/gtag/js?id=G-2YHG89FY0N"
-              strategy="afterInteractive"
-            />
-            <Script id="google-analytics" strategy="afterInteractive">
-              {`window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', 'G-2YHG89FY0N');`}
-            </Script>
-          </>
-        )}
       </body>
     </html>
   );
