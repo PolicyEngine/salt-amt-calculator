@@ -1,6 +1,5 @@
 /**
- * Construct reform name to match CSV format based on policy config and baseline.
- * Ported from nationwide_impacts/impacts.py get_reform_name().
+ * Construct the name of a stored result from the policy, the baseline and the year.
  */
 
 import type { PolicyConfig, BaselineScenario } from '@/types';
@@ -8,11 +7,11 @@ import type { PolicyConfig, BaselineScenario } from '@/types';
 export function getReformName(
   policyConfig: PolicyConfig,
   baseline: BaselineScenario,
-  year?: number
+  year: number
 ): string {
   // SALT component
   let saltFull: string;
-  if (policyConfig.saltRepealed || policyConfig.saltCap === 'Repeal SALT') {
+  if (policyConfig.saltRepealed) {
     saltFull = 'salt_0_cap';
   } else if (policyConfig.saltCap === 'Current Law (Uncapped)') {
     saltFull = 'salt_uncapped';
@@ -50,7 +49,8 @@ export function getReformName(
     saltFull = 'salt_uncapped';
   }
 
-  // AMT component
+  // AMT component. In the stored names, "tcja" marks the amounts under current
+  // law and "pre_tcja" those under current policy.
   let amtSuffix: string;
   if (policyConfig.amtRepealed) {
     amtSuffix = '_amt_repealed';
@@ -58,12 +58,10 @@ export function getReformName(
     const exemption = policyConfig.amtExemption;
     const phaseout = policyConfig.amtPhaseout;
     if (exemption === 'Current Law ($70,500 Single, $109,500 Joint)') {
-      if (policyConfig.amtEliminateMarriagePenalty) {
-        amtSuffix = '_amt_tcja_nmp';
-      } else if (phaseout === 'Current Law ($156,700 Single, $209,000 Joint)') {
-        amtSuffix = '_amt_tcja_both';
+      if (phaseout === 'Current Law ($156,700 Single, $209,000 Joint)') {
+        amtSuffix = policyConfig.amtEliminateMarriagePenalty ? '_amt_tcja_nmp' : '_amt_tcja_both';
       } else if (phaseout === 'Current Policy ($639,300 Single, $1,278,575 Joint)') {
-        amtSuffix = '_amt_pre_tcja_ex_tcja_po';
+        amtSuffix = '_amt_tcja_ex_pre_tcja_po';
       } else {
         amtSuffix = '';
       }
@@ -71,7 +69,7 @@ export function getReformName(
       if (phaseout === 'Current Policy ($639,300 Single, $1,278,575 Joint)') {
         amtSuffix = '_amt_pre_tcja_ex_pre_tcja_po';
       } else if (phaseout === 'Current Law ($156,700 Single, $209,000 Joint)') {
-        amtSuffix = '_amt_tcja_ex_pre_tcja_po';
+        amtSuffix = '_amt_pre_tcja_ex_tcja_po';
       } else {
         amtSuffix = '';
       }
@@ -80,9 +78,8 @@ export function getReformName(
     }
   }
 
-  const behavioralSuffix = policyConfig.behavioralResponses
-    ? '_behavioral_responses_yes'
-    : '_behavioral_responses_no';
+  // The stored results with behavioral responses don't agree with each other.
+  const behavioralSuffix = '_behavioral_responses_no';
 
   const otherTcjaSuffix = policyConfig.otherTcjaProvisionsExtended === 'Current Law'
     ? '_other_tcja_provisions_extended_no'
@@ -90,7 +87,7 @@ export function getReformName(
 
   const baselineSuffix = `_vs_${baseline.toLowerCase().replace(/ /g, '_')}`;
 
-  const yearSuffix = year !== undefined && year >= 2027 ? `_year_${year}` : '';
+  const yearSuffix = year >= 2027 ? `_year_${year}` : '';
 
   return `${saltFull}${amtSuffix}${behavioralSuffix}${otherTcjaSuffix}${yearSuffix}${baselineSuffix}`;
 }

@@ -1,90 +1,20 @@
 'use client';
 
-import { useState } from 'react';
-import { MantineProvider, AppShell, Burger, Group, Text, Button, Loader, Tabs, Box, ScrollArea } from '@mantine/core';
+import { MantineProvider, AppShell, Burger, Group, Text, ScrollArea } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { IconHome, IconSettings, IconCalculator } from '@tabler/icons-react';
 import { theme } from '@/theme';
-import { useStore } from '@/store';
-import { SlideNavigation } from '@/components/layout/SlideNavigation';
-import { SlideContainer } from '@/components/layout/SlideContainer';
+import { NationwideImpacts } from '@/components/NationwideImpacts';
 import { NotesFooter } from '@/components/layout/NotesFooter';
-import { HouseholdInputs } from '@/components/inputs/HouseholdInputs';
 import { PolicyConfigInputs } from '@/components/inputs/PolicyConfigInputs';
 import { useUrlSync } from '@/hooks/useUrlSync';
-import { calculateSinglePoint, calculateSaltAxis, calculateIncomeAxis } from '@/api/client';
 import { colors, spacing, typography } from '@/designTokens';
 
 export default function App() {
-  const [opened, { toggle }] = useDisclosure(true);
-  const [activeTab, setActiveTab] = useState<string | null>('household');
-
-  const {
-    slideIndex,
-    hasCalculated,
-    isCalculating,
-    household,
-    policyConfig,
-    baselineScenario,
-    setCalculating,
-    setSinglePointResult,
-    setSaltAxisResult,
-    setIncomeAxisResult,
-    setBaselineSinglePoint,
-    setBaselineSaltAxis,
-    setBaselineIncomeAxis,
-    setHasCalculated,
-    setSlideIndex,
-    setError,
-  } = useStore();
+  // The panel covers the whole page on a phone, so it starts closed there.
+  const [mobileOpened, mobile] = useDisclosure(false);
+  const [desktopOpened, desktop] = useDisclosure(true);
 
   useUrlSync();
-
-  const handleCalculate = async () => {
-    setCalculating(true);
-    setError(null);
-
-    try {
-      const [baselineSingle, baselineSalt, baselineIncome] = await Promise.all([
-        calculateSinglePoint(household, baselineScenario),
-        calculateSaltAxis(household, baselineScenario),
-        calculateIncomeAxis(household, baselineScenario),
-      ]);
-
-      setBaselineSinglePoint(baselineSingle);
-      setBaselineSaltAxis(baselineSalt);
-      setBaselineIncomeAxis(baselineIncome);
-
-      const hasReform =
-        policyConfig.saltCap !== 'Current Law (Uncapped)' ||
-        policyConfig.saltRepealed ||
-        policyConfig.amtRepealed ||
-        policyConfig.amtExemption !== 'Current Law ($70,500 Single, $109,500 Joint)';
-
-      if (hasReform) {
-        const [reformSingle, reformSalt, reformIncome] = await Promise.all([
-          calculateSinglePoint(household, baselineScenario, policyConfig),
-          calculateSaltAxis(household, baselineScenario, policyConfig),
-          calculateIncomeAxis(household, baselineScenario, policyConfig),
-        ]);
-        setSinglePointResult(reformSingle);
-        setSaltAxisResult(reformSalt);
-        setIncomeAxisResult(reformIncome);
-      } else {
-        setSinglePointResult(baselineSingle);
-        setSaltAxisResult(baselineSalt);
-        setIncomeAxisResult(baselineIncome);
-      }
-
-      setHasCalculated(true);
-      setSlideIndex(1);
-    } catch (error) {
-      console.error('Calculation error:', error);
-      setError(error instanceof Error ? error.message : 'Calculation failed');
-    } finally {
-      setCalculating(false);
-    }
-  };
 
   return (
     <MantineProvider theme={theme}>
@@ -93,42 +23,30 @@ export default function App() {
         navbar={{
           width: 320,
           breakpoint: 'sm',
-          collapsed: { mobile: !opened, desktop: !opened },
+          collapsed: { mobile: !mobileOpened, desktop: !desktopOpened },
         }}
         padding="md"
       >
-        {/* Header */}
         <AppShell.Header>
-          <Group h="100%" px="md" justify="space-between">
-            <Group>
-              <Burger opened={opened} onClick={toggle} size="sm" />
-              <div>
-                <Text
-                  style={{
-                    fontSize: typography.fontSize.lg,
-                    fontWeight: typography.fontWeight.bold,
-                    color: colors.primary[600],
-                    lineHeight: 1.2,
-                  }}
-                >
-                  SALTernative
-                </Text>
-                <Text size="xs" c="dimmed">SALT & AMT Tax Calculator</Text>
-              </div>
-            </Group>
-            <Button
-              size="md"
-              leftSection={isCalculating ? <Loader size={16} color="white" /> : <IconCalculator size={18} />}
-              onClick={handleCalculate}
-              disabled={isCalculating}
-              color="primary"
-            >
-              {isCalculating ? 'Calculating...' : 'Calculate'}
-            </Button>
+          <Group h="100%" px="md">
+            <Burger opened={mobileOpened} onClick={mobile.toggle} hiddenFrom="sm" size="sm" aria-label="Policy options" />
+            <Burger opened={desktopOpened} onClick={desktop.toggle} visibleFrom="sm" size="sm" aria-label="Policy options" />
+            <div>
+              <Text
+                style={{
+                  fontSize: typography.fontSize.lg,
+                  fontWeight: typography.fontWeight.bold,
+                  color: colors.primary[600],
+                  lineHeight: 1.2,
+                }}
+              >
+                SALTernative
+              </Text>
+              <Text size="xs" c="dimmed">Nationwide effects of SALT and AMT reforms</Text>
+            </div>
           </Group>
         </AppShell.Header>
 
-        {/* Navbar/Sidebar */}
         <AppShell.Navbar p="md">
           <AppShell.Section>
             <Text
@@ -139,55 +57,17 @@ export default function App() {
                 marginBottom: spacing.sm,
               }}
             >
-              Settings
+              Policy options
             </Text>
           </AppShell.Section>
-
           <AppShell.Section grow component={ScrollArea} scrollbarSize={8}>
-            <Tabs value={activeTab} onChange={setActiveTab}>
-              <Tabs.List>
-                <Tabs.Tab value="household" leftSection={<IconHome size={16} />}>
-                  Household
-                </Tabs.Tab>
-                <Tabs.Tab value="policy" leftSection={<IconSettings size={16} />}>
-                  Policy
-                </Tabs.Tab>
-              </Tabs.List>
-
-              <Box mt="md" pr="md">
-                <Tabs.Panel value="household">
-                  <HouseholdInputs />
-                </Tabs.Panel>
-                <Tabs.Panel value="policy">
-                  <PolicyConfigInputs />
-                </Tabs.Panel>
-              </Box>
-            </Tabs>
+            <PolicyConfigInputs />
           </AppShell.Section>
         </AppShell.Navbar>
 
-        {/* Main Content */}
-        <AppShell.Main
-          style={{
-            backgroundColor: colors.background.secondary,
-            display: 'flex',
-            flexDirection: 'column',
-            minHeight: 'calc(100vh - 60px)',
-          }}
-        >
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', width: '100%' }}>
-            <SlideContainer
-              slideIndex={slideIndex}
-              hasCalculated={hasCalculated}
-              isCalculating={isCalculating}
-            />
-          </div>
-          <div style={{ width: '100%' }}>
-            <SlideNavigation />
-          </div>
-          <div style={{ width: '100%' }}>
-            <NotesFooter />
-          </div>
+        <AppShell.Main style={{ backgroundColor: colors.background.secondary }}>
+          <NationwideImpacts />
+          <NotesFooter />
         </AppShell.Main>
       </AppShell>
     </MantineProvider>

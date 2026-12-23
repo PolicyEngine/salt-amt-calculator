@@ -12,6 +12,7 @@ import {
   AMT_PHASEOUT_OPTIONS,
   SALT_PHASEOUT_OPTIONS,
   OTHER_TCJA_OPTIONS,
+  DEFAULT_POLICY,
   BaselineScenario,
 } from '@/types';
 import { colors, spacing, typography } from '@/designTokens';
@@ -31,6 +32,11 @@ export function PolicyConfigInputs() {
 
   const saltDisabled = policyConfig.saltRepealed;
   const amtDisabled = policyConfig.amtRepealed;
+  // We only have results without the marriage penalty for current law's amounts.
+  const marriagePenaltyDisabled =
+    amtDisabled ||
+    policyConfig.amtExemption !== DEFAULT_POLICY.amtExemption ||
+    policyConfig.amtPhaseout !== DEFAULT_POLICY.amtPhaseout;
 
   return (
     <Stack gap={spacing.md}>
@@ -52,13 +58,6 @@ export function PolicyConfigInputs() {
         value={baselineScenario}
         onChange={(value) => value && setBaselineScenario(value as BaselineScenario)}
         searchable
-      />
-
-      <Checkbox
-        label="Behavioral responses"
-        checked={policyConfig.behavioralResponses}
-        onChange={(e) => setPolicyConfig({ behavioralResponses: e.currentTarget.checked })}
-        description="Include behavioral responses to tax changes"
       />
 
       <Text
@@ -145,10 +144,10 @@ export function PolicyConfigInputs() {
 
       <Checkbox
         label="Eliminate AMT marriage penalty"
-        checked={policyConfig.amtEliminateMarriagePenalty}
+        checked={policyConfig.amtEliminateMarriagePenalty && !marriagePenaltyDisabled}
         onChange={(e) => setPolicyConfig({ amtEliminateMarriagePenalty: e.currentTarget.checked })}
-        disabled={amtDisabled}
-        description="Double the AMT exemption and phaseout thresholds for joint filers"
+        disabled={marriagePenaltyDisabled}
+        description="Set joint filers' AMT exemption and phaseout threshold to twice the single amounts. Only with current law amounts."
       />
 
       <Text

@@ -7,7 +7,7 @@ import { render, screen } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { PolicyConfigInputs } from './PolicyConfigInputs';
 import { useStore } from '@/store';
-import { DEFAULT_POLICY } from '@/types';
+import { AMT_EXEMPTION_OPTIONS, AMT_PHASEOUT_OPTIONS, DEFAULT_POLICY } from '@/types';
 
 // Mock the store
 vi.mock('@/store', () => ({
@@ -69,6 +69,29 @@ describe('PolicyConfigInputs', () => {
     renderWithMantine(<PolicyConfigInputs />);
     const select = screen.getByRole('textbox', { name: /baseline/i });
     expect(select).toBeInTheDocument();
+  });
+
+  it.each([
+    [{}, false],
+    [{ amtRepealed: true }, true],
+    [{ amtExemption: AMT_EXEMPTION_OPTIONS[1] }, true],
+    [{ amtPhaseout: AMT_PHASEOUT_OPTIONS[1] }, true],
+  ])('with %j, turns the marriage penalty box off: %s', (config, off) => {
+    vi.mocked(useStore).mockReturnValue({
+      policyConfig: { ...DEFAULT_POLICY, amtEliminateMarriagePenalty: true, ...config },
+      baselineScenario: 'Current Law',
+      setPolicyConfig: mockSetPolicyConfig,
+      setBaselineScenario: mockSetBaselineScenario,
+    } as any);
+    renderWithMantine(<PolicyConfigInputs />);
+    const box = screen.getByLabelText<HTMLInputElement>(/eliminate amt marriage penalty/i);
+    expect(box.disabled).toBe(off);
+    expect(box.checked).toBe(!off);
+  });
+
+  it('has no box for behavioral responses', () => {
+    renderWithMantine(<PolicyConfigInputs />);
+    expect(screen.queryByLabelText(/behavioral/i)).not.toBeInTheDocument();
   });
 
   it('renders SALT marriage bonus checkbox', () => {
