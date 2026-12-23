@@ -19,14 +19,14 @@
 
 ## Project Architecture
 - **frontend/**: React SPA with Vite, Mantine UI, Recharts, Zustand
-  - `src/components/slides/`: Slide components for the walkthrough
-  - `src/components/inputs/`: Household and policy config input panels
-  - `src/components/layout/`: Navigation, container, footer
+  - `src/components/NationwideImpacts.tsx`: The page's main column
+  - `src/components/charts/`: The two charts
+  - `src/components/inputs/`: Policy options panel
+  - `src/components/layout/`: Footer
   - `src/hooks/`: Custom hooks (URL sync, nationwide impacts data)
-  - `src/api/client.ts`: Modal API client
-  - `src/store.ts`: Zustand state management
+  - `src/store/`: Zustand state management
   - `public/data/`: Pre-computed nationwide impacts JSON files (2026-2035)
-- **api/**: Modal serverless Python API using PolicyEngine-US
+- **api/**: Modal serverless Python API using PolicyEngine-US.
   - Endpoints: health, calculate_single, calculate_salt_axis, calculate_income_axis, calculate_two_axes
 
 ## Code Style

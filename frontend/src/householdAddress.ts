@@ -1,7 +1,8 @@
 /**
- * The household goes after the # in the address. Browsers never send that part
- * to a server or to the next page. The ? part, where older links keep the
- * household, goes to both, and Google Analytics records it. Analytics can still
+ * Older links to this page hold a household. The page no longer uses it, so it
+ * moves the household after the # at once, then takes it out of the address.
+ * Browsers never send the part after the # to a server or to the next page. The
+ * ? part goes to both, and Google Analytics records it. Analytics can still
  * read the whole address when someone comes Back to a page the browser kept in
  * memory, so test that before turning Analytics on here.
  */

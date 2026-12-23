@@ -15,7 +15,6 @@ afterEach(() => {
   window.history.replaceState(null, '', '/');
 });
 
-const household = () => new URLSearchParams(window.location.hash.slice(1));
 const finishTimers = () => act(() => vi.advanceTimersByTime(100));
 
 /** Count reloads, which the test page can't do. */
@@ -33,28 +32,32 @@ function watchReloads() {
   return reload;
 }
 
-it.each(['?', '#'])('reads a link with its household after the %s, and writes it after the #', (mark) => {
+it.each(['?', '#'])('takes the household out of an older link that has it after the %s, and keeps the baseline', (mark) => {
   window.history.replaceState(null, '', `/${mark}${FIRST}`);
   renderHook(() => useUrlSync());
-  expect(useStore.getState()).toMatchObject({
-    household: { stateCode: 'NY', employmentIncome: 77777, realEstateTaxes: 9000, isMarried: true, numChildren: 2 },
-    slideIndex: 3,
-    baselineScenario: 'Current Policy',
-  });
-  finishTimers();
-  expect(window.location.hash).toBe(`#${FIRST}`);
-  act(() => useStore.getState().setHousehold({ employmentIncome: 88888 }));
+  expect(useStore.getState().baselineScenario).toBe('Current Policy');
   finishTimers();
   expect(window.location.search).toBe('');
-  expect(household().get('income')).toBe('88888');
+  expect(window.location.hash).toBe('#baseline=Current+Policy');
+  act(() => useStore.getState().setBaselineScenario('Current Law'));
+  finishTimers();
+  expect(window.location.hash).toBe('#baseline=Current+Law');
 });
 
-it('opens a second household link in the same tab, even with a change still to write', () => {
+it('ignores a baseline it does not know', () => {
+  window.history.replaceState(null, '', '/#baseline=Other');
+  renderHook(() => useUrlSync());
+  finishTimers();
+  expect(useStore.getState().baselineScenario).toBe('Current Law');
+  expect(window.location.hash).toBe('#baseline=Current+Law');
+});
+
+it('opens a second older link in the same tab, even with a change still to write', () => {
   const reload = watchReloads();
   window.history.replaceState(null, '', `/#${FIRST}`);
   const page = renderHook(() => useUrlSync());
   finishTimers();
-  act(() => useStore.getState().setHousehold({ employmentIncome: 88888 }));
+  act(() => useStore.getState().setBaselineScenario('Current Law'));
   window.location.hash = SECOND;
   // The change can be written before the page hears about the link, or after.
   page.result.current.syncToUrl();
@@ -68,28 +71,24 @@ it('opens a second household link in the same tab, even with a change still to w
   useStore.getState().reset();
   renderHook(() => useUrlSync());
   finishTimers();
-  expect(useStore.getState().household).toMatchObject({ stateCode: 'TX', employmentIncome: 55555 });
-  expect(window.location.hash).toBe(`#${SECOND}`);
+  expect(window.location.hash).toBe('#baseline=Current+Law');
   expect(reload).toHaveBeenCalledTimes(1);
 });
 
 it.each(['questions', 'section=questions'])('stays on the page for a link to #%s and back', (section) => {
   const reload = watchReloads();
-  window.history.replaceState(null, '', `/#${FIRST}`);
+  window.history.replaceState(null, '', '/#baseline=Current+Policy');
   renderHook(() => useUrlSync());
   finishTimers();
-  for (const hash of [section, FIRST, section]) {
+  for (const hash of [section, 'baseline=Current+Policy', section]) {
     window.location.hash = hash;
     finishTimers();
     expect(window.location.hash).toBe(`#${hash}`);
   }
-  act(() => useStore.getState().setHousehold({ employmentIncome: 88888 }));
-  finishTimers();
-  expect(household().get('income')).toBe('88888');
   expect(reload).not.toHaveBeenCalled();
 });
 
-it('sends an embedding page nothing, and still follows its slide', () => {
+it('sends an embedding page nothing', () => {
   const post = vi.fn();
   vi.spyOn(window, 'parent', 'get').mockReturnValue({ postMessage: post } as unknown as Window);
   window.history.replaceState(null, '', `/?embedded=true&${FIRST}`);
@@ -97,6 +96,4 @@ it('sends an embedding page nothing, and still follows its slide', () => {
   finishTimers();
   expect(window.location.search).toBe('?embedded=true');
   expect(post).not.toHaveBeenCalled();
-  act(() => window.dispatchEvent(new MessageEvent('message', { data: { type: 'setParams', params: 'slide=5' } })));
-  expect(useStore.getState().slideIndex).toBe(5);
 });

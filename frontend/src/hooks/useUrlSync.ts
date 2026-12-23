@@ -1,10 +1,10 @@
 'use client';
 
 /**
- * Hook for syncing state with URL parameters. An embedding page can set the slide with postMessage.
+ * Hook for keeping the baseline in the address.
  */
 
-import { useEffect, useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useStore } from '@/store';
 import {
   HOUSEHOLD,
@@ -13,100 +13,30 @@ import {
   reloadOnHouseholdLink,
   setHouseholdParams,
 } from '@/householdAddress';
-import type { HouseholdInput, BaselineScenario } from '@/types';
-
-interface UrlParams {
-  state?: string;
-  income?: string;
-  propertyTax?: string;
-  married?: string;
-  children?: string;
-  slide?: string;
-  baseline?: string;
-}
 
 export function useUrlSync() {
-  const {
-    household,
-    baselineScenario,
-    slideIndex,
-    setHousehold,
-    setBaselineScenario,
-    setSlideIndex,
-  } = useStore();
+  const { baselineScenario, setBaselineScenario } = useStore();
 
-  // Parse URL params on mount
+  // Older links also hold a household. The page no longer uses it, and syncToUrl takes it out.
   useEffect(() => {
     moveHouseholdOutOfQuery(HOUSEHOLD);
-    const params = new URLSearchParams(householdParams());
-    const urlParams: UrlParams = {
-      state: params.get('state') || undefined,
-      income: params.get('income') || undefined,
-      propertyTax: params.get('propertyTax') || undefined,
-      married: params.get('married') || undefined,
-      children: params.get('children') || undefined,
-      slide: params.get('slide') || undefined,
-      baseline: params.get('baseline') || undefined,
-    };
-
-    // Apply URL params to state
-    const updates: Partial<HouseholdInput> = {};
-    if (urlParams.state) updates.stateCode = urlParams.state;
-    if (urlParams.income) updates.employmentIncome = parseInt(urlParams.income, 10);
-    if (urlParams.propertyTax) updates.realEstateTaxes = parseInt(urlParams.propertyTax, 10);
-    if (urlParams.married) updates.isMarried = urlParams.married === 'true';
-    if (urlParams.children) updates.numChildren = parseInt(urlParams.children, 10);
-
-    if (Object.keys(updates).length > 0) {
-      setHousehold(updates);
+    const baseline = new URLSearchParams(householdParams()).get('baseline');
+    if (baseline === 'Current Law' || baseline === 'Current Policy') {
+      setBaselineScenario(baseline);
     }
-
-    if (urlParams.slide) {
-      setSlideIndex(parseInt(urlParams.slide, 10));
-    }
-
-    if (urlParams.baseline && (urlParams.baseline === 'Current Law' || urlParams.baseline === 'Current Policy')) {
-      setBaselineScenario(urlParams.baseline as BaselineScenario);
-    }
-  }, [setHousehold, setBaselineScenario, setSlideIndex]);
+  }, [setBaselineScenario]);
 
   useEffect(reloadOnHouseholdLink, []);
 
-  // Update URL when state changes
   const syncToUrl = useCallback(() => {
-    const params = new URLSearchParams();
-    params.set('state', household.stateCode);
-    params.set('income', household.employmentIncome.toString());
-    params.set('propertyTax', household.realEstateTaxes.toString());
-    params.set('married', household.isMarried.toString());
-    params.set('children', household.numChildren.toString());
-    params.set('slide', slideIndex.toString());
-    params.set('baseline', baselineScenario);
-
-    setHouseholdParams(params.toString());
-  }, [household, slideIndex, baselineScenario]);
+    setHouseholdParams(new URLSearchParams({ baseline: baselineScenario }).toString());
+  }, [baselineScenario]);
 
   // Sync to URL on state changes (debounced)
   useEffect(() => {
     const timeoutId = setTimeout(syncToUrl, 100);
     return () => clearTimeout(timeoutId);
   }, [syncToUrl]);
-
-  // Listen for postMessage from parent
-  useEffect(() => {
-    const handleMessage = (event: MessageEvent) => {
-      if (event.data?.type === 'setParams') {
-        const params = new URLSearchParams(event.data.params);
-        const slide = params.get('slide');
-        if (slide) {
-          setSlideIndex(parseInt(slide, 10));
-        }
-      }
-    };
-
-    window.addEventListener('message', handleMessage);
-    return () => window.removeEventListener('message', handleMessage);
-  }, [setSlideIndex]);
 
   return { syncToUrl };
 }
