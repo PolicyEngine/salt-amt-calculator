@@ -1,6 +1,7 @@
 'use client';
 
 import { Box, Text, Stack } from '@mantine/core';
+import { useMediaQuery } from '@mantine/hooks';
 import {
   BarChart,
   Bar,
@@ -29,6 +30,8 @@ interface BudgetaryImpactsProps {
 }
 
 export function BudgetaryImpacts({ impacts, baselineScenario }: BudgetaryImpactsProps) {
+  // On a phone the bars are too narrow for their labels.
+  const showLabels = useMediaQuery('(min-width: 48em)');
   const total = impacts.reduce((sum, impact) => sum + impact.totalChange, 0);
   const data = impacts.map(({ year, totalChange }) => ({ year, totalChange, label: billions(totalChange) }));
 
@@ -64,7 +67,7 @@ export function BudgetaryImpacts({ impacts, baselineScenario }: BudgetaryImpacts
               contentStyle={{ fontFamily: 'Inter, sans-serif' }}
             />
             <Bar dataKey="totalChange" fill={colors.primary[500]} isAnimationActive={false}>
-              <LabelList dataKey="label" position="top" style={FONT} />
+              {showLabels && <LabelList dataKey="label" position="top" style={FONT} />}
             </Bar>
           </BarChart>
         </ResponsiveContainer>
