@@ -13,14 +13,18 @@ import {
 } from 'recharts';
 import { colors, spacing, typography } from '@/designTokens';
 import type { BaselineScenario, YearImpact } from '@/types';
+import { baselineName } from '@/utils/describePolicy';
 
 const FONT = { fontFamily: 'Inter, sans-serif', fontSize: 12 };
 
-const dollars = new Intl.NumberFormat('en-US', {
+const currency = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
   maximumFractionDigits: 0,
 });
+
+/** Whole dollars. A small loss is $0, not -$0. */
+export const dollars = (value: number) => currency.format(Math.round(value) || 0);
 
 const percent = (value: number) => `${value.toFixed(1)}%`;
 
@@ -46,7 +50,7 @@ export function DistributionalImpacts({ impact, baselineScenario }: Distribution
           color: colors.text.primary,
         }}
       >
-        How incomes would change in {year}, compared with {baselineScenario.toLowerCase()}
+        How incomes would change in {year}, compared with {baselineName(baselineScenario)}
       </Text>
 
       <SimpleGrid cols={2} spacing="md">
@@ -73,12 +77,12 @@ export function DistributionalImpacts({ impact, baselineScenario }: Distribution
               style={FONT}
             />
             <YAxis
-              tickFormatter={(value: number) => dollars.format(value)}
+              tickFormatter={dollars}
               label={{ value: 'Average change per household', angle: -90, position: 'insideLeft', dx: -10, style: { ...FONT, textAnchor: 'middle' } }}
               style={FONT}
             />
             <Tooltip
-              formatter={(value) => [dollars.format(Number(value)), 'Average change per household']}
+              formatter={(value) => [dollars(Number(value)), 'Average change per household']}
               contentStyle={{ fontFamily: 'Inter, sans-serif' }}
             />
             <Bar dataKey="change" isAnimationActive={false}>

@@ -34,12 +34,12 @@ export const SALT_CAP_OPTIONS = [
 ] as const;
 
 export const AMT_EXEMPTION_OPTIONS = [
-  'Current Law ($70,500 Single, $109,500 Joint)',
+  'Current Law ($70,600 Single, $109,800 Joint)',
   'Current Policy ($89,925 Single, $139,850 Joint)',
 ] as const;
 
 export const AMT_PHASEOUT_OPTIONS = [
-  'Current Law ($156,700 Single, $209,000 Joint)',
+  'Current Law ($156,900 Single, $209,200 Joint)',
   'Current Policy ($639,300 Single, $1,278,575 Joint)',
 ] as const;
 
@@ -59,8 +59,8 @@ export const DEFAULT_POLICY: PolicyConfig = {
   saltMarriageBonus: false,
   saltPhaseout: 'None',
   saltRepealed: false,
-  amtExemption: 'Current Law ($70,500 Single, $109,500 Joint)',
-  amtPhaseout: 'Current Law ($156,700 Single, $209,000 Joint)',
+  amtExemption: 'Current Law ($70,600 Single, $109,800 Joint)',
+  amtPhaseout: 'Current Law ($156,900 Single, $209,200 Joint)',
   amtRepealed: false,
   amtEliminateMarriagePenalty: false,
   otherTcjaProvisionsExtended: 'Current Law',

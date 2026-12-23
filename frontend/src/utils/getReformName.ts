@@ -57,8 +57,8 @@ export function getReformName(
   } else {
     const exemption = policyConfig.amtExemption;
     const phaseout = policyConfig.amtPhaseout;
-    if (exemption === 'Current Law ($70,500 Single, $109,500 Joint)') {
-      if (phaseout === 'Current Law ($156,700 Single, $209,000 Joint)') {
+    if (exemption === 'Current Law ($70,600 Single, $109,800 Joint)') {
+      if (phaseout === 'Current Law ($156,900 Single, $209,200 Joint)') {
         amtSuffix = policyConfig.amtEliminateMarriagePenalty ? '_amt_tcja_nmp' : '_amt_tcja_both';
       } else if (phaseout === 'Current Policy ($639,300 Single, $1,278,575 Joint)') {
         amtSuffix = '_amt_tcja_ex_pre_tcja_po';
@@ -68,7 +68,7 @@ export function getReformName(
     } else if (exemption === 'Current Policy ($89,925 Single, $139,850 Joint)') {
       if (phaseout === 'Current Policy ($639,300 Single, $1,278,575 Joint)') {
         amtSuffix = '_amt_pre_tcja_ex_pre_tcja_po';
-      } else if (phaseout === 'Current Law ($156,700 Single, $209,000 Joint)') {
+      } else if (phaseout === 'Current Law ($156,900 Single, $209,200 Joint)') {
         amtSuffix = '_amt_pre_tcja_ex_tcja_po';
       } else {
         amtSuffix = '';

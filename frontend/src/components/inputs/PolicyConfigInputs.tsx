@@ -31,6 +31,8 @@ export function PolicyConfigInputs() {
   } = useStore();
 
   const saltDisabled = policyConfig.saltRepealed;
+  // Without a cap there is nothing to double or phase out.
+  const capOptionsDisabled = saltDisabled || policyConfig.saltCap === 'Current Law (Uncapped)';
   const amtDisabled = policyConfig.amtRepealed;
   // We only have results without the marriage penalty for current law's amounts.
   const marriagePenaltyDisabled =
@@ -90,19 +92,19 @@ export function PolicyConfigInputs() {
 
       <Checkbox
         label="SALT marriage bonus"
-        checked={policyConfig.saltMarriageBonus}
+        checked={policyConfig.saltMarriageBonus && !capOptionsDisabled}
         onChange={(e) => setPolicyConfig({ saltMarriageBonus: e.currentTarget.checked })}
-        disabled={saltDisabled || policyConfig.saltCap === 'Current Law (Uncapped)'}
+        disabled={capOptionsDisabled}
         description="Double the SALT cap for married filers"
       />
 
       <Select
         label="SALT phaseout"
         data={[...SALT_PHASEOUT_OPTIONS].map((opt: string) => ({ value: opt, label: opt }))}
-        value={policyConfig.saltPhaseout}
+        value={capOptionsDisabled ? 'None' : policyConfig.saltPhaseout}
         onChange={(value) => value && setPolicyConfig({ saltPhaseout: value })}
         searchable
-        disabled={saltDisabled || policyConfig.saltCap === 'Current Law (Uncapped)'}
+        disabled={capOptionsDisabled}
       />
 
       <Text

@@ -7,7 +7,7 @@ import './globals.css';
 // The canonical address: policyengine.org serves this app through a zone
 // rewrite, so links and link previews name it, not the Vercel deployment.
 const SITE_URL = 'https://policyengine.org/us/salternative';
-const TITLE = 'SALT AMT Calculator | PolicyEngine';
+const TITLE = 'SALTernative | PolicyEngine';
 const DESCRIPTION =
   'See how changes to the state and local tax (SALT) deduction and the alternative minimum tax (AMT) would affect the federal deficit and household incomes.';
 

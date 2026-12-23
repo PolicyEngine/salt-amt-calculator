@@ -14,14 +14,22 @@ import {
 } from 'recharts';
 import { colors, spacing, typography } from '@/designTokens';
 import type { BaselineScenario, YearImpact } from '@/types';
+import { baselineName } from '@/utils/describePolicy';
 
 const FONT = { fontFamily: 'Inter, sans-serif', fontSize: 12 };
 
-/** A dollar amount in billions, such as -$376B. */
+/** A dollar amount in billions, such as -$376B, or $0.25B when it is small. */
 export const billions = (dollars: number) => {
-  const amount = Math.round(Math.abs(dollars) / 1e9);
+  const exact = Math.abs(dollars) / 1e9;
+  const amount = exact < 10 ? Math.round(exact * 100) / 100 : Math.round(exact);
   return `${dollars < 0 && amount > 0 ? '-' : ''}$${amount.toLocaleString('en-US')}B`;
 };
+
+/** A ten-year total, such as $1.20 trillion or $471 billion. */
+export const totalAmount = (dollars: number) =>
+  Math.abs(dollars) < 1e12
+    ? `$${Math.round(Math.abs(dollars) / 1e9)} billion`
+    : `$${(Math.abs(dollars) / 1e12).toFixed(2)} trillion`;
 
 interface BudgetaryImpactsProps {
   /** One for each year of the budget window. */
@@ -47,9 +55,9 @@ export function BudgetaryImpacts({ impacts, baselineScenario }: BudgetaryImpacts
       >
         This policy would {total > 0 ? 'reduce' : 'increase'} the deficit by{' '}
         <span style={{ color: colors.primary[500], fontWeight: typography.fontWeight.bold }}>
-          ${(Math.abs(total) / 1e12).toFixed(2)} trillion
+          {totalAmount(total)}
         </span>{' '}
-        from {impacts[0].year} to {impacts[impacts.length - 1].year}, compared with {baselineScenario.toLowerCase()}
+        from {impacts[0].year} to {impacts[impacts.length - 1].year}, compared with {baselineName(baselineScenario)}
       </Text>
 
       <Box style={{ width: '100%', minHeight: '400px' }}>
