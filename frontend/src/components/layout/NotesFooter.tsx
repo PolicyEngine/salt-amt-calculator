@@ -9,7 +9,7 @@ import { colors, spacing, typography } from '@/designTokens';
 
 export function NotesFooter() {
   return (
-    <div style={{ maxWidth: '900px', margin: '0 auto' }}>
+    <div>
       <Accordion
         variant="contained"
         styles={{

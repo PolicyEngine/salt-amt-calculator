@@ -16,7 +16,7 @@ export function NationwideImpacts() {
   const message = { color: colors.text.secondary, fontSize: typography.fontSize.md };
 
   return (
-    <Stack gap={spacing.xl} style={{ maxWidth: '900px', margin: '0 auto', padding: `${spacing.lg} 0` }}>
+    <Stack gap={spacing.xl}>
       <Alert color="yellow" variant="light">
         <Text style={{ fontSize: typography.fontSize.md, color: colors.text.primary }}>{NOTE}</Text>
       </Alert>
