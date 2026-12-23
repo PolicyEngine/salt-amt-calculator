@@ -7,7 +7,11 @@ const LAW = 'AMT as in current law; other 2017 tax cuts expired';
 it.each([
   [{}, `$10,000 SALT cap; ${LAW}`],
   [{ saltCap: '$15k', saltMarriageBonus: true }, `$15,000 SALT cap, doubled for married couples; ${LAW}`],
-  [{ saltCap: '$100k', saltPhaseout: SALT_PHASEOUT_OPTIONS[1] }, `$100,000 SALT cap, phased out at higher incomes; ${LAW}`],
+  [{ saltCap: '$100k', saltPhaseout: SALT_PHASEOUT_OPTIONS[1] }, `$100,000 SALT cap, with the deduction phased out at higher incomes; ${LAW}`],
+  [
+    { saltCap: '$15k', saltMarriageBonus: true, saltPhaseout: SALT_PHASEOUT_OPTIONS[1] },
+    `$15,000 SALT cap, doubled for married couples, with the deduction phased out at higher incomes; ${LAW}`,
+  ],
   [{ saltCap: 'Current Law (Uncapped)', saltMarriageBonus: true }, `No SALT cap; ${LAW}`],
   [{ saltRepealed: true }, `No SALT deduction; ${LAW}`],
   [{ amtRepealed: true }, '$10,000 SALT cap; no AMT; other 2017 tax cuts expired'],

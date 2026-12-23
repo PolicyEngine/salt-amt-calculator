@@ -19,7 +19,7 @@ import { colors, spacing, typography } from '@/designTokens';
 
 const BASELINE_OPTIONS: { value: BaselineScenario; label: string }[] = [
   { value: 'Current Law', label: 'Current Law' },
-  { value: 'Current Policy', label: 'Current Policy (TCJA Extended)' },
+  { value: 'Current Policy', label: 'Current Policy (2017 tax cuts extended)' },
 ];
 
 export function PolicyConfigInputs() {
@@ -127,7 +127,7 @@ export function PolicyConfigInputs() {
       />
 
       <Select
-        label="AMT exemption"
+        label="AMT exemption (2026 amounts)"
         data={[...AMT_EXEMPTION_OPTIONS].map((opt: string) => ({ value: opt, label: opt }))}
         value={policyConfig.amtExemption}
         onChange={(value) => value && setPolicyConfig({ amtExemption: value })}
@@ -136,7 +136,7 @@ export function PolicyConfigInputs() {
       />
 
       <Select
-        label="AMT phaseout"
+        label="AMT phaseout threshold (2026 amounts)"
         data={[...AMT_PHASEOUT_OPTIONS].map((opt: string) => ({ value: opt, label: opt }))}
         value={policyConfig.amtPhaseout}
         onChange={(value) => value && setPolicyConfig({ amtPhaseout: value })}
@@ -166,11 +166,11 @@ export function PolicyConfigInputs() {
       </Text>
 
       <Select
-        label="Other TCJA provisions"
+        label="Other 2017 tax cuts"
         data={[...OTHER_TCJA_OPTIONS].map((opt: string) => ({ value: opt, label: opt }))}
         value={policyConfig.otherTcjaProvisionsExtended}
         onChange={(value) => value && setPolicyConfig({ otherTcjaProvisionsExtended: value })}
-        description="Whether non-SALT/AMT TCJA provisions are extended"
+        description="Whether the 2017 tax cuts other than SALT and AMT are extended"
       />
     </Stack>
   );

@@ -22,7 +22,7 @@ function describeSalt({ saltRepealed, saltCap, saltMarriageBonus, saltPhaseout }
   return [
     SALT_CAPS[saltCap],
     ...(saltMarriageBonus ? ['doubled for married couples'] : []),
-    ...(saltPhaseout !== 'None' ? ['phased out at higher incomes'] : []),
+    ...(saltPhaseout !== 'None' ? ['with the deduction phased out at higher incomes'] : []),
   ].join(', ');
 }
 
