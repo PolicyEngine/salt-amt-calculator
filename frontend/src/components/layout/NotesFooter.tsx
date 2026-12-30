@@ -22,7 +22,8 @@ export function NotesFooter() {
           <Accordion.Panel>
             <Stack gap={spacing.sm}>
               <Text size="sm" c={colors.text.secondary}>
-                We calculated these results in spring 2025. They don&apos;t include behavioral responses.
+                We calculated these results in spring 2025, from half of the households in PolicyEngine&apos;s
+                Enhanced CPS for 2024. They don&apos;t include behavioral responses.
               </Text>
               <Text size="sm" c={colors.text.secondary}>
                 The deficit and the average change per household count federal income tax only, not state taxes.
