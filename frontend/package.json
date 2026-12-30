@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
+    "@fontsource-variable/inter": "^6.0.1",
     "@mantine/core": "^8.3.10",
     "@mantine/hooks": "^8.3.10",
     "@policyengine/ui-kit": "^0.12.0",

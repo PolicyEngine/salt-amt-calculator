@@ -17,6 +17,8 @@ import {
 } from 'recharts';
 import { colors, spacing, typography } from '@/designTokens';
 
+const fontFamily = typography.fontFamily.chart;
+
 interface BudgetYearImpact {
   year: number;
   totalIncomeChange: number;
@@ -91,21 +93,21 @@ export function BudgetaryImpactsSlide({
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.1)" />
             <XAxis
               dataKey="year"
-              label={{ value: 'Year', position: 'insideBottom', offset: -10, style: { fontFamily: 'Inter, sans-serif', fontSize: 14 } }}
-              style={{ fontFamily: 'Inter, sans-serif', fontSize: 12 }}
+              label={{ value: 'Year', position: 'insideBottom', offset: -10, style: { fontFamily, fontSize: 14 } }}
+              style={{ fontFamily, fontSize: 12 }}
             />
             <YAxis
               tickFormatter={(v: number) => currencyFormatter.format(v)}
-              label={{ value: 'Budgetary Impact (in billions)', angle: -90, position: 'insideLeft', dx: -20, style: { fontFamily: 'Inter, sans-serif', fontSize: 14, textAnchor: 'middle' } }}
-              style={{ fontFamily: 'Inter, sans-serif', fontSize: 12 }}
+              label={{ value: 'Budgetary Impact (in billions)', angle: -90, position: 'insideLeft', dx: -20, style: { fontFamily, fontSize: 14, textAnchor: 'middle' } }}
+              style={{ fontFamily, fontSize: 12 }}
             />
             <Tooltip
               formatter={(value) => [value != null ? currencyFormatter.format(Number(value)) : '', 'Impact']}
               labelFormatter={(label) => `Year: ${label}`}
-              contentStyle={{ fontFamily: 'Inter, sans-serif' }}
+              contentStyle={{ fontFamily }}
             />
             <Bar dataKey="impact" fill={colors.primary[500]}>
-              <LabelList dataKey="label" position="top" style={{ fontFamily: 'Inter, sans-serif', fontSize: 12 }} />
+              <LabelList dataKey="label" position="top" style={{ fontFamily, fontSize: 12 }} />
             </Bar>
           </BarChart>
         </ResponsiveContainer>

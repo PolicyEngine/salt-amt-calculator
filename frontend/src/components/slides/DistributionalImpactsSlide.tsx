@@ -17,6 +17,8 @@ import {
 } from 'recharts';
 import { colors, spacing, typography } from '@/designTokens';
 
+const fontFamily = typography.fontFamily.chart;
+
 interface DistributionData {
   decile: string;
   avgImpact: number;
@@ -143,17 +145,17 @@ export function DistributionalImpactsSlide({
               dataKey="decile"
               angle={-45}
               textAnchor="end"
-              label={{ value: 'Income Decile', position: 'insideBottom', offset: -20, style: { fontFamily: 'Inter, sans-serif', fontSize: 14 } }}
-              style={{ fontFamily: 'Inter, sans-serif', fontSize: 12 }}
+              label={{ value: 'Income Decile', position: 'insideBottom', offset: -20, style: { fontFamily, fontSize: 14 } }}
+              style={{ fontFamily, fontSize: 12 }}
             />
             <YAxis
               tickFormatter={(v: number) => currencyFormatter.format(v)}
-              label={{ value: 'Average Impact ($)', angle: -90, position: 'insideLeft', dx: -20, style: { fontFamily: 'Inter, sans-serif', fontSize: 14, textAnchor: 'middle' } }}
-              style={{ fontFamily: 'Inter, sans-serif', fontSize: 12 }}
+              label={{ value: 'Average Impact ($)', angle: -90, position: 'insideLeft', dx: -20, style: { fontFamily, fontSize: 14, textAnchor: 'middle' } }}
+              style={{ fontFamily, fontSize: 12 }}
             />
             <Tooltip
               formatter={(value) => [value != null ? currencyFormatter.format(Number(value)) : '', 'Average Impact']}
-              contentStyle={{ fontFamily: 'Inter, sans-serif' }}
+              contentStyle={{ fontFamily }}
             />
             <Bar dataKey="avgImpact">
               {data.map((entry, index) => (

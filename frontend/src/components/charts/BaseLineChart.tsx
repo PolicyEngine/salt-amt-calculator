@@ -16,7 +16,9 @@ import {
   ResponsiveContainer,
   ReferenceDot,
 } from 'recharts';
-import { colors } from '@/designTokens';
+import { colors, typography } from '@/designTokens';
+
+const fontFamily = typography.fontFamily.chart;
 
 interface LineData {
   x: number[];
@@ -109,15 +111,15 @@ export function BaseLineChart({
           type="number"
           domain={xRange || ['auto', 'auto']}
           tickFormatter={(v: number) => formatValue(v, xTickFormat)}
-          label={{ value: xAxisTitle, position: 'insideBottom', offset: -10, style: { fontFamily: 'Inter, sans-serif', fontSize: 14 } }}
-          style={{ fontFamily: 'Inter, sans-serif', fontSize: 12 }}
+          label={{ value: xAxisTitle, position: 'insideBottom', offset: -10, style: { fontFamily, fontSize: 14 } }}
+          style={{ fontFamily, fontSize: 12 }}
         />
         <YAxis
           type="number"
           domain={yRange || ['auto', 'auto']}
           tickFormatter={(v: number) => formatValue(v, yTickFormat)}
-          label={{ value: yAxisTitle, angle: -90, position: 'insideLeft', dx: -20, style: { fontFamily: 'Inter, sans-serif', fontSize: 14, textAnchor: 'middle' } }}
-          style={{ fontFamily: 'Inter, sans-serif', fontSize: 12 }}
+          label={{ value: yAxisTitle, angle: -90, position: 'insideLeft', dx: -20, style: { fontFamily, fontSize: 14, textAnchor: 'middle' } }}
+          style={{ fontFamily, fontSize: 12 }}
         />
         <Tooltip
           formatter={(value, name) => {
@@ -127,14 +129,14 @@ export function BaseLineChart({
             return [formatValue(Number(value), yTickFormat), line?.name || String(name)];
           }}
           labelFormatter={(label) => `${xAxisTitle}: ${formatValue(Number(label), xTickFormat)}`}
-          contentStyle={{ fontFamily: 'Inter, sans-serif' }}
+          contentStyle={{ fontFamily }}
         />
         <Legend
           formatter={(value: string) => {
             const lineIdx = parseInt(value.replace('line', ''), 10);
             return lines[lineIdx]?.name || value;
           }}
-          wrapperStyle={{ fontFamily: 'Inter, sans-serif', paddingTop: '10px' }}
+          wrapperStyle={{ fontFamily, paddingTop: '10px' }}
         />
         {lines.map((line, idx) => {
           if (line.visible === false) return null;
@@ -165,7 +167,7 @@ export function BaseLineChart({
               value: marker.name,
               position: 'top',
               offset: 10,
-              style: { fontFamily: 'Inter, sans-serif', fontSize: 11, fill: marker.color || colors.primary[500] },
+              style: { fontFamily, fontSize: 11, fill: marker.color || colors.primary[500] },
             }}
           />
         ))}

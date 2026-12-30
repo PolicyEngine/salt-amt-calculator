@@ -72,9 +72,9 @@ export const colors = {
 
 export const typography = {
   fontFamily: {
-    primary: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+    primary: "var(--font-inter), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
     mono: "JetBrains Mono, 'Fira Code', Consolas, monospace",
-    chart: "Inter, sans-serif",
+    chart: "var(--font-inter), sans-serif",
   },
   fontSize: {
     xs: '12px',
