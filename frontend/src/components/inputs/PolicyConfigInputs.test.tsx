@@ -76,7 +76,11 @@ describe('PolicyConfigInputs', () => {
 
   it('never calls an option current law or current policy', () => {
     const { container } = renderWithMantine(<PolicyConfigInputs />);
-    const shown = [container.textContent, ...Array.from(container.querySelectorAll('input'), ({ value }) => value)];
+    // The hidden inputs hold the stored results' names, which visitors don't see.
+    const inputs = container.querySelectorAll<HTMLInputElement>('input:not([type="hidden"])');
+    const labels = Array.from(container.querySelectorAll('label'), ({ textContent }) => textContent);
+    const shown = [...labels, ...Array.from(inputs, ({ value }) => value)];
+    expect(shown).toContain('2017 tax cuts expired');
     expect(shown.join(' ')).not.toMatch(/current (law|policy)/i);
   });
 
