@@ -25,8 +25,15 @@ const INCOME_GROUPS = [
 
 /** A stored number. An empty or missing one must not count as zero. */
 function stored(record: ImpactRecord, column: string): number {
-  const value = Number(record[column] || NaN);
+  const text: unknown = record[column];
+  const value = typeof text === 'string' && text.trim() ? Number(text) : NaN;
   if (!Number.isFinite(value)) throw new Error(`No ${column} for ${record.reform}`);
+  return value;
+}
+
+function storedPercent(record: ImpactRecord, column: string): number {
+  const value = stored(record, column);
+  if (value < 0 || value > 100) throw new Error(`No ${column} for ${record.reform}`);
   return value;
 }
 
@@ -45,8 +52,8 @@ export function selectImpacts(
       totalChange: stored(record, 'total_income_change'),
       ...(i === 0 && {
         incomes: {
-          percentBetterOff: stored(record, 'percent_better_off'),
-          percentWorseOff: stored(record, 'percent_worse_off'),
+          percentBetterOff: storedPercent(record, 'percent_better_off'),
+          percentWorseOff: storedPercent(record, 'percent_worse_off'),
           incomeGroups: INCOME_GROUPS.map(([group, column]) => ({ group, change: stored(record, column) })),
         },
       }),

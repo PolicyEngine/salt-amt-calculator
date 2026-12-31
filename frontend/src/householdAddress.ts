@@ -15,16 +15,16 @@ export function dropHousehold(): void {
   const { pathname, search, hash } = window.location;
   // A section, such as #questions, has no answers in it.
   const holdsAnswers = hash.includes('=');
+  const known = (value: string | null) =>
+    value === 'Current Law' || value === 'Current Policy' ? value : null;
   const kept = new URLSearchParams();
-  let baseline = holdsAnswers ? new URLSearchParams(hash.slice(1)).get('baseline') : null;
+  let baseline = holdsAnswers ? known(new URLSearchParams(hash.slice(1)).get('baseline')) : null;
   new URLSearchParams(search).forEach((value, key) => {
     if (/^(utm_.*|embedded|gclid|gbraid|wbraid|dclid|fbclid|_gl)$/.test(key)) kept.append(key, value);
-    if (key === 'baseline' && !baseline) baseline = value;
+    if (key === 'baseline' && !baseline) baseline = known(value);
   });
-  let rest = holdsAnswers ? '' : hash;
-  if (baseline === 'Current Law' || baseline === 'Current Policy') {
-    rest = `#${new URLSearchParams({ baseline })}`;
-  }
+  const otherHash = holdsAnswers ? '' : hash;
+  const rest = baseline ? `#${new URLSearchParams({ baseline })}` : otherHash;
   const query = kept.toString();
   const address = `${pathname}${query && `?${query}`}${rest}`;
   if (address === `${pathname}${search}${hash}`) return;

@@ -150,10 +150,15 @@ it.each([
   ['percent_better_off', 0],
   ['avg_income_change_p100_110', 0],
 ])('refuses an empty or unreadable %s in year %i instead of showing zero', (column, broken) => {
-  for (const value of ['', 'n/a', undefined]) {
+  for (const value of ['', ' ', 'n/a', undefined, true, [5]]) {
     const records = storedImpacts.map((year, i) =>
-      i === broken ? year.map((record) => ({ ...record, [column]: value as string })) : year
+      i === broken ? year.map((record) => ({ ...record, [column]: value as unknown as string })) : year
     );
     expect(() => selectImpacts(records, DEFAULT_POLICY, 'Current Law')).toThrow(`No ${column}`);
   }
+});
+
+it.each(['-1', '101'])('refuses a share of %s percent', (share) => {
+  const records = storedImpacts.map((year) => year.map((record) => ({ ...record, percent_worse_off: share })));
+  expect(() => selectImpacts(records, DEFAULT_POLICY, 'Current Law')).toThrow('No percent_worse_off');
 });

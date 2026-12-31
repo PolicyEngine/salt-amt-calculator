@@ -40,6 +40,7 @@ it.each([
   ['a newer link without a baseline', `#${ANSWERS}`, ''],
   ['a newer link in other spellings', '?mc_cid=1#?%69ncome=50000', ''],
   ['a link with answers in both places', `?${ANSWERS}&baseline=Current+Law#${HOUSEHOLD}`, BASELINE],
+  ['a link with only the older baseline known', `?${HOUSEHOLD}#baseline=Other`, BASELINE],
   ['a link to a baseline', BASELINE, BASELINE],
   ['a page with no household', '', ''],
   ['a section with no household', '#questions', '#questions'],

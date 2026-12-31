@@ -5,6 +5,7 @@
  */
 
 import { Stack, Select, Checkbox, Text } from '@mantine/core';
+import { putBaselineInAddress } from '@/householdAddress';
 import { useStore } from '@/store';
 import {
   SALT_CAP_OPTIONS,
@@ -34,6 +35,12 @@ export function PolicyConfigInputs() {
     setBaselineScenario,
   } = useStore();
 
+  // Write the address at once: a later write could replace a link opened in between.
+  const chooseBaseline = (baseline: BaselineScenario) => {
+    setBaselineScenario(baseline);
+    putBaselineInAddress(baseline);
+  };
+
   const saltDisabled = policyConfig.saltRepealed;
   // Without a cap there is nothing to double, but the deduction can still phase out.
   const marriageBonusDisabled = saltDisabled || policyConfig.saltCap === 'Current Law (Uncapped)';
@@ -62,7 +69,7 @@ export function PolicyConfigInputs() {
         label="Baseline"
         data={BASELINE_OPTIONS}
         value={baselineScenario}
-        onChange={(value) => value && setBaselineScenario(value as BaselineScenario)}
+        onChange={(value) => value && chooseBaseline(value as BaselineScenario)}
         searchable
       />
 

@@ -33,6 +33,7 @@ describe('PolicyConfigInputs', () => {
 
   afterEach(() => {
     vi.clearAllMocks();
+    window.history.replaceState(null, '', '/');
   });
 
   it('renders baseline scenario selector', () => {
@@ -72,6 +73,8 @@ describe('PolicyConfigInputs', () => {
     fireEvent.click(select);
     fireEvent.click(screen.getByRole('option', { name: '2017 tax cuts extended', hidden: true }));
     expect(mockSetBaselineScenario).toHaveBeenCalledWith('Current Policy');
+    // In the address at once, so a link opened next isn't replaced.
+    expect(window.location.hash).toBe('#baseline=Current+Policy');
   });
 
   it('never calls an option current law or current policy', () => {

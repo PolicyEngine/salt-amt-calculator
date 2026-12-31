@@ -36,16 +36,16 @@ export function NotesFooter() {
               </Text>
               <Text size="sm" c={colors.text.secondary}>
                 People are better or worse off if their household&apos;s net income changes by more than 0.05%.
-                That threshold isn&apos;t exact for net incomes near or below $1, which count as $1. The shares are
-                averages over the ten income groups, each with a tenth of people. The average changes by income
-                leave out households with negative incomes.
+                For net incomes below $1, almost any change counts. The shares are averages over the ten income
+                groups, each with a tenth of people. The shares and the average changes by income leave out
+                households with negative incomes.
               </Text>
               <Text size="sm" c={colors.text.secondary}>
                 <Anchor
                   href="https://docs.google.com/document/d/1ATmkzrq8e5TS-p4JrIgyXovqFdHEHvnPtqpUC0z8GW0/preview"
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ color: colors.primary[500] }}
+                  style={{ color: colors.primary[600] }}
                 >
                   How we model SALT
                 </Anchor>
@@ -54,7 +54,7 @@ export function NotesFooter() {
                   href="https://docs.google.com/document/d/1uAwllrnbS7Labq7LvxSEjUdZESv0H5roDhmknldqIDA/preview"
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ color: colors.primary[500] }}
+                  style={{ color: colors.primary[600] }}
                 >
                   How we model AMT
                 </Anchor>
@@ -77,7 +77,7 @@ export function NotesFooter() {
           target="_blank"
           rel="noopener noreferrer"
           inherit
-          style={{ color: colors.primary[500] }}
+          style={{ color: colors.primary[600] }}
         >
           Arnold Ventures
         </Anchor>

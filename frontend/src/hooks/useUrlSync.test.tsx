@@ -1,73 +1,70 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { useStore } from '@/store';
 import { useUrlSync } from './useUrlSync';
 
-const FIRST = 'state=NY&income=77777&propertyTax=9000&married=true&children=2&slide=3&baseline=Current+Policy';
-const SECOND = 'state=TX&income=55555&propertyTax=4000&married=false&children=1&slide=0&baseline=Current+Law';
+const ANSWERS = 'state=NY&income=77777&propertyTax=9000&married=true&children=2&slide=3';
+const EXTENDED = '#baseline=Current+Policy';
 
-beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
-  vi.useRealTimers();
   vi.restoreAllMocks();
   useStore.getState().reset();
   window.history.replaceState(null, '', '/');
 });
 
-const finishTimers = () => act(() => vi.advanceTimersByTime(100));
+const baseline = () => useStore.getState().baselineScenario;
 
-/** Open a link in the same tab. */
+/** Open the page at an address. */
+const load = (address: string) => {
+  window.history.replaceState(null, '', address);
+  renderHook(() => useUrlSync());
+};
+
+/** Open a link in the same tab, or go Back to one. */
 const follow = (hash: string) =>
   act(() => {
-    window.history.replaceState(null, '', hash);
+    window.history.replaceState(null, '', `/${hash}`);
     window.dispatchEvent(new Event('hashchange'));
   });
 
 it.each(['?', '#'])('takes the household out of an older link that has it after the %s, and keeps the baseline', (mark) => {
-  window.history.replaceState(null, '', `/${mark}${FIRST}`);
-  renderHook(() => useUrlSync());
-  expect(useStore.getState().baselineScenario).toBe('Current Policy');
-  expect(window.location.search + window.location.hash).toBe('#baseline=Current+Policy');
-  finishTimers();
-  expect(window.location.hash).toBe('#baseline=Current+Policy');
-  act(() => useStore.getState().setBaselineScenario('Current Law'));
-  finishTimers();
-  expect(window.location.hash).toBe('#baseline=Current+Law');
+  load(`/${mark}${ANSWERS}&baseline=Current+Policy`);
+  expect(baseline()).toBe('Current Policy');
+  expect(window.location.search + window.location.hash).toBe(EXTENDED);
 });
 
 it('ignores a baseline it does not know', () => {
-  window.history.replaceState(null, '', '/#baseline=Other');
-  renderHook(() => useUrlSync());
-  finishTimers();
-  expect(useStore.getState().baselineScenario).toBe('Current Law');
-  expect(window.location.hash).toBe('#baseline=Current+Law');
+  load('/#baseline=Other');
+  expect(baseline()).toBe('Current Law');
+  expect(window.location.hash).toBe('');
 });
 
-it('takes the baseline from a second older link in the same tab, and nothing else', () => {
-  window.history.replaceState(null, '', `/#${FIRST}`);
-  renderHook(() => useUrlSync());
-  finishTimers();
-  follow(`#${SECOND}`);
-  expect(useStore.getState().baselineScenario).toBe('Current Law');
-  expect(window.location.hash).toBe('#baseline=Current+Law');
-  finishTimers();
-  expect(window.location.hash).toBe('#baseline=Current+Law');
+it.each([
+  ['an older link with a baseline', `#${ANSWERS}&baseline=Current+Law`, '#baseline=Current+Law'],
+  ['an older link without one', `#${ANSWERS}`, ''],
+  ['an older link with an unknown one', `#${ANSWERS}&baseline=Other`, ''],
+  ['the address without one, on Back', '', ''],
+])('shows in the same tab what a new tab would for %s', (_label, link, address) => {
+  load(`/${EXTENDED}`);
+  expect(baseline()).toBe('Current Policy');
+  follow(link);
+  expect(baseline()).toBe('Current Law');
+  expect(window.location.hash).toBe(address);
+  follow(EXTENDED);
+  expect(baseline()).toBe('Current Policy');
 });
 
-it('stays on a section that opens in the same tab', () => {
-  renderHook(() => useUrlSync());
-  finishTimers();
+it('keeps the baseline and the address for a section that opens in the same tab', () => {
+  load(`/${EXTENDED}`);
   follow('#questions');
-  finishTimers();
+  expect(baseline()).toBe('Current Policy');
   expect(window.location.hash).toBe('#questions');
 });
 
 it('sends an embedding page nothing', () => {
   const post = vi.fn();
   vi.spyOn(window, 'parent', 'get').mockReturnValue({ postMessage: post } as unknown as Window);
-  window.history.replaceState(null, '', `/?embedded=true&${FIRST}`);
-  renderHook(() => useUrlSync());
-  finishTimers();
+  load(`/?embedded=true&${ANSWERS}`);
   expect(window.location.search).toBe('?embedded=true');
   expect(post).not.toHaveBeenCalled();
 });
