@@ -4,34 +4,34 @@
 
 import { DEFAULT_POLICY, type BaselineScenario, type PolicyConfig } from '@/types';
 
-const SALT_CAPS: Record<string, string> = {
+const SALT_CAPS: Record<string, string | undefined> = {
   'Current Policy ($10k)': '$10,000 SALT cap',
   '$15k': '$15,000 SALT cap',
   '$100k': '$100,000 SALT cap',
 };
 
-const CURRENT_LAW = 'as in current law';
+const EXPIRED = 'as before the 2017 tax cuts';
 const TAX_CUTS = 'as the 2017 tax cuts set it';
 
 export const baselineName = (baseline: BaselineScenario) =>
-  baseline === 'Current Law' ? 'current law' : 'current policy (the 2017 tax cuts extended)';
+  baseline === 'Current Law' ? 'letting the 2017 tax cuts expire' : 'extending the 2017 tax cuts';
 
 function describeSalt({ saltRepealed, saltCap, saltMarriageBonus, saltPhaseout }: PolicyConfig) {
   if (saltRepealed) return 'No SALT deduction';
-  if (!SALT_CAPS[saltCap]) return 'No SALT cap';
+  const cap = SALT_CAPS[saltCap];
   return [
-    SALT_CAPS[saltCap],
-    ...(saltMarriageBonus ? ['doubled for married couples'] : []),
+    cap ?? 'No SALT cap',
+    ...(cap && saltMarriageBonus ? ['doubled for married couples'] : []),
     ...(saltPhaseout !== 'None' ? ['with the deduction phased out at higher incomes'] : []),
   ].join(', ');
 }
 
 function describeAmt({ amtRepealed, amtExemption, amtPhaseout, amtEliminateMarriagePenalty }: PolicyConfig) {
   if (amtRepealed) return 'no AMT';
-  const exemption = amtExemption === DEFAULT_POLICY.amtExemption ? CURRENT_LAW : TAX_CUTS;
-  const threshold = amtPhaseout === DEFAULT_POLICY.amtPhaseout ? CURRENT_LAW : TAX_CUTS;
+  const exemption = amtExemption === DEFAULT_POLICY.amtExemption ? EXPIRED : TAX_CUTS;
+  const threshold = amtPhaseout === DEFAULT_POLICY.amtPhaseout ? EXPIRED : TAX_CUTS;
   if (exemption !== threshold) return `AMT exemption ${exemption}, AMT phaseout threshold ${threshold}`;
-  if (exemption === CURRENT_LAW && amtEliminateMarriagePenalty) return `AMT ${CURRENT_LAW}, without the marriage penalty`;
+  if (exemption === EXPIRED && amtEliminateMarriagePenalty) return `AMT ${EXPIRED}, without the marriage penalty`;
   return `AMT ${exemption}`;
 }
 

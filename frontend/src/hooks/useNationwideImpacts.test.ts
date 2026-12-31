@@ -10,6 +10,7 @@ import {
   type BaselineScenario,
   type PolicyConfig,
 } from '@/types';
+import { getReformName } from '@/utils/getReformName';
 import { selectImpacts, YEARS } from './useNationwideImpacts';
 
 const BASELINES: BaselineScenario[] = ['Current Law', 'Current Policy'];
@@ -52,11 +53,38 @@ it('has a result for every year, whatever the visitor chooses', () => {
       const impacts = selectImpacts(storedImpacts, policy, baseline);
       expect(impacts.map(({ year }) => year)).toEqual(YEARS);
       expect(impacts.every(({ totalChange }) => Number.isFinite(totalChange))).toBe(true);
-      const { percentBetterOff, percentWorseOff, incomeGroups } = impacts[0];
-      const shown = [percentBetterOff, percentWorseOff, ...incomeGroups.map(({ change }) => change)];
-      expect(shown.every(Number.isFinite)).toBe(true);
+      expect(impacts.map(({ incomes }) => incomes?.incomeGroups.length)).toEqual([10, ...Array(9).fill(undefined)]);
     }
   }
+});
+
+it.each([
+  ['Current Policy ($10k)', false, false, 'tcja_base'],
+  ['Current Policy ($10k)', false, true, 'tcja_base_with_phaseout'],
+  ['Current Policy ($10k)', true, false, 'tcja_base_with_married_bonus'],
+  ['Current Policy ($10k)', true, true, 'tcja_married_bonus_and_phase_out'],
+  ['$15k', false, false, '15_k_without_phaseout'],
+  ['$15k', false, true, '15_k_with_phaseout'],
+  ['$15k', true, false, '15_30_k_without_phaseout'],
+  ['$15k', true, true, '15_30_k_with_phaseout'],
+  ['$100k', false, false, '100k_without_phaseout'],
+  ['$100k', false, true, '100k_with_phaseout'],
+  ['$100k', true, false, '100_200k_without_phaseout'],
+  ['$100k', true, true, '100_200k_with_phaseout'],
+  ['Current Law (Uncapped)', false, false, 'uncapped'],
+  ['Current Law (Uncapped)', false, true, 'uncapped_with_phaseout'],
+  // There is no cap to double.
+  ['Current Law (Uncapped)', true, true, 'uncapped_with_phaseout'],
+])('for a cap of %s, doubled %s, phased out %s, uses the result %s', (saltCap, saltMarriageBonus, phasedOut, name) => {
+  const policy = { ...DEFAULT_POLICY, saltCap, saltMarriageBonus, saltPhaseout: SALT_PHASEOUT_OPTIONS[phasedOut ? 1 : 0] };
+  const rest = 'amt_tcja_both_behavioral_responses_no_other_tcja_provisions_extended_no';
+  expect(getReformName(policy, 'Current Law', 2026)).toBe(`salt_${name}_${rest}_vs_current_law`);
+  expect(getReformName(policy, 'Current Policy', 2035)).toBe(`salt_${name}_${rest}_year_2035_vs_current_policy`);
+});
+
+it('phases out the deduction without a cap', () => {
+  const policy = { ...CURRENT_LAW, saltPhaseout: SALT_PHASEOUT_OPTIONS[1] };
+  expect(total(billions(policy))).toBeCloseTo(883.0, 1);
 });
 
 it('adds up all ten years, not only the first', () => {
@@ -88,14 +116,44 @@ it.each([
 
 it('names the income groups from the lowest tenth to the highest', () => {
   const [first] = selectImpacts(storedImpacts, { ...CURRENT_LAW, amtRepealed: true }, 'Current Law');
-  expect(first.incomeGroups).toHaveLength(10);
-  expect(first.incomeGroups[0].group).toBe('Bottom 10%');
+  const groups = first.incomes!.incomeGroups;
   // Repealing the AMT helps the highest incomes most.
-  const most = first.incomeGroups.reduce((a, b) => (b.change > a.change ? b : a));
+  const most = groups.reduce((a, b) => (b.change > a.change ? b : a));
   expect(most.group).toBe('Top 10%');
+
+  // Give each column its own number, so that no two can change places.
+  const columns = ['10_20', '20_30', '30_40', '40_50', '50_60', '60_70', '70_80', '80_90', '90_100', '100_110'];
+  const numbered = Object.fromEntries(columns.map((column, i) => [`avg_income_change_p${column}`, String(i + 1)]));
+  const records = storedImpacts.map((year) => year.map((record) => ({ ...record, ...numbered })));
+  expect(selectImpacts(records, DEFAULT_POLICY, 'Current Law')[0].incomes!.incomeGroups).toEqual([
+    { group: 'Bottom 10%', change: 1 },
+    { group: '10-20%', change: 2 },
+    { group: '20-30%', change: 3 },
+    { group: '30-40%', change: 4 },
+    { group: '40-50%', change: 5 },
+    { group: '50-60%', change: 6 },
+    { group: '60-70%', change: 7 },
+    { group: '70-80%', change: 8 },
+    { group: '80-90%', change: 9 },
+    { group: 'Top 10%', change: 10 },
+  ]);
 });
 
 it('refuses a policy with a year missing instead of leaving it out of the total', () => {
   const records = [...storedImpacts.slice(0, -1), []];
   expect(() => selectImpacts(records, DEFAULT_POLICY, 'Current Law')).toThrow('No result');
+});
+
+it.each([
+  ['total_income_change', 9],
+  ['total_income_change', 0],
+  ['percent_better_off', 0],
+  ['avg_income_change_p100_110', 0],
+])('refuses an empty or unreadable %s in year %i instead of showing zero', (column, broken) => {
+  for (const value of ['', 'n/a', undefined]) {
+    const records = storedImpacts.map((year, i) =>
+      i === broken ? year.map((record) => ({ ...record, [column]: value as string })) : year
+    );
+    expect(() => selectImpacts(records, DEFAULT_POLICY, 'Current Law')).toThrow(`No ${column}`);
+  }
 });

@@ -2,12 +2,12 @@
 
 ## Environment & Commands
 
-### Frontend (React + Vite + Mantine)
-- Install: `cd frontend && npm install`
-- Dev server: `cd frontend && npm run dev`
-- Build: `cd frontend && npm run build`
-- Tests: `cd frontend && npx vitest run`
-- Lint: `cd frontend && npm run lint`
+### Frontend (Next.js + Mantine)
+- Install: `cd frontend && bun install --frozen-lockfile`
+- Dev server: `cd frontend && bun run dev`
+- Build: `cd frontend && bun run build`
+- Tests: `cd frontend && bun run test`
+- Lint: `cd frontend && bun run lint`
 
 ### API (Modal + Python)
 - Deploy: `cd api && unset MODAL_TOKEN_ID MODAL_TOKEN_SECRET && modal deploy modal_app.py`
@@ -18,7 +18,7 @@
 - API: Modal (workspace: `policyengine`)
 
 ## Project Architecture
-- **frontend/**: React SPA with Vite, Mantine UI, Recharts, Zustand
+- **frontend/**: Next.js app with Mantine UI, Recharts, Zustand
   - `src/components/NationwideImpacts.tsx`: The page's main column
   - `src/components/charts/`: The two charts
   - `src/components/inputs/`: Policy options panel

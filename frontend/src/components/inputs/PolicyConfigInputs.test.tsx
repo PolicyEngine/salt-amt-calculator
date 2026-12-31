@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { PolicyConfigInputs } from './PolicyConfigInputs';
 import { useStore } from '@/store';
@@ -18,7 +18,7 @@ const mockSetPolicyConfig = vi.fn();
 const mockSetBaselineScenario = vi.fn();
 
 const renderWithMantine = (component: React.ReactNode) => {
-  return render(<MantineProvider>{component}</MantineProvider>);
+  return render(<MantineProvider env="test">{component}</MantineProvider>);
 };
 
 describe('PolicyConfigInputs', () => {
@@ -67,8 +67,17 @@ describe('PolicyConfigInputs', () => {
 
   it('calls setBaselineScenario when baseline is changed', () => {
     renderWithMantine(<PolicyConfigInputs />);
-    const select = screen.getByRole('textbox', { name: /baseline/i });
-    expect(select).toBeInTheDocument();
+    const select = screen.getByRole<HTMLInputElement>('textbox', { name: /baseline/i });
+    expect(select.value).toBe('2017 tax cuts expired');
+    fireEvent.click(select);
+    fireEvent.click(screen.getByRole('option', { name: '2017 tax cuts extended', hidden: true }));
+    expect(mockSetBaselineScenario).toHaveBeenCalledWith('Current Policy');
+  });
+
+  it('never calls an option current law or current policy', () => {
+    const { container } = renderWithMantine(<PolicyConfigInputs />);
+    const shown = [container.textContent, ...Array.from(container.querySelectorAll('input'), ({ value }) => value)];
+    expect(shown.join(' ')).not.toMatch(/current (law|policy)/i);
   });
 
   it.each([
@@ -90,10 +99,10 @@ describe('PolicyConfigInputs', () => {
   });
 
   it.each([
-    [{}, false],
-    [{ saltRepealed: true }, true],
-    [{ saltCap: 'Current Law (Uncapped)' }, true],
-  ])('with %j, turns the SALT marriage bonus and phaseout off: %s', (config, off) => {
+    [{}, false, false],
+    [{ saltRepealed: true }, true, true],
+    [{ saltCap: 'Current Law (Uncapped)' }, true, false],
+  ])('with %j, turns the SALT marriage bonus off: %s, and the phaseout: %s', (config, bonusOff, phaseoutOff) => {
     vi.mocked(useStore).mockReturnValue({
       policyConfig: { ...DEFAULT_POLICY, saltMarriageBonus: true, saltPhaseout: SALT_PHASEOUT_OPTIONS[1], ...config },
       baselineScenario: 'Current Law',
@@ -102,9 +111,9 @@ describe('PolicyConfigInputs', () => {
     } as any);
     renderWithMantine(<PolicyConfigInputs />);
     const box = screen.getByLabelText<HTMLInputElement>(/salt marriage bonus/i);
-    expect([box.disabled, box.checked]).toEqual([off, !off]);
+    expect([box.disabled, box.checked]).toEqual([bonusOff, !bonusOff]);
     const phaseout = screen.getByRole<HTMLInputElement>('textbox', { name: /salt phaseout/i });
-    expect([phaseout.disabled, phaseout.value]).toEqual([off, off ? 'None' : SALT_PHASEOUT_OPTIONS[1]]);
+    expect([phaseout.disabled, phaseout.value]).toEqual([phaseoutOff, phaseoutOff ? 'None' : SALT_PHASEOUT_OPTIONS[1]]);
   });
 
   it('has no box for behavioral responses', () => {

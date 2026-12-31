@@ -23,7 +23,14 @@ const INCOME_GROUPS = [
   ['Top 10%', 'avg_income_change_p100_110'],
 ];
 
-/** One policy's results for every year. Throws if any year is missing. */
+/** A stored number. An empty or missing one must not count as zero. */
+function stored(record: ImpactRecord, column: string): number {
+  const value = Number(record[column] || NaN);
+  if (!Number.isFinite(value)) throw new Error(`No ${column} for ${record.reform}`);
+  return value;
+}
+
+/** One policy's results for every year. Throws if any number is missing. */
 export function selectImpacts(
   records: ImpactRecord[][],
   policy: PolicyConfig,
@@ -35,10 +42,14 @@ export function selectImpacts(
     if (!record) throw new Error(`No result for ${reform}`);
     return {
       year,
-      totalChange: Number(record.total_income_change),
-      percentBetterOff: Number(record.percent_better_off),
-      percentWorseOff: Number(record.percent_worse_off),
-      incomeGroups: INCOME_GROUPS.map(([group, column]) => ({ group, change: Number(record[column]) })),
+      totalChange: stored(record, 'total_income_change'),
+      ...(i === 0 && {
+        incomes: {
+          percentBetterOff: stored(record, 'percent_better_off'),
+          percentWorseOff: stored(record, 'percent_worse_off'),
+          incomeGroups: INCOME_GROUPS.map(([group, column]) => ({ group, change: stored(record, column) })),
+        },
+      }),
     };
   });
 }
@@ -52,15 +63,18 @@ async function loadYear(year: number): Promise<ImpactRecord[]> {
 /** The chosen policy's results, once every year has loaded. */
 export function useNationwideImpacts(policy: PolicyConfig, baseline: BaselineScenario) {
   const [records, setRecords] = useState<ImpactRecord[][] | null>(null);
-  const [error, setError] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    Promise.all(YEARS.map(loadYear)).then(setRecords, () => setError(true));
+    Promise.all(YEARS.map(loadYear)).then(setRecords, () => setFailed(true));
   }, []);
 
-  const impacts = useMemo(
-    () => (records ? selectImpacts(records, policy, baseline) : null),
-    [records, policy, baseline]
-  );
-  return { impacts, error };
+  return useMemo(() => {
+    if (failed || !records) return { impacts: null, error: failed };
+    try {
+      return { impacts: selectImpacts(records, policy, baseline), error: false };
+    } catch {
+      return { impacts: null, error: true };
+    }
+  }, [records, failed, policy, baseline]);
 }

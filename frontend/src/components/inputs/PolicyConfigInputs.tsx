@@ -12,15 +12,19 @@ import {
   AMT_PHASEOUT_OPTIONS,
   SALT_PHASEOUT_OPTIONS,
   OTHER_TCJA_OPTIONS,
+  OPTION_LABELS,
   DEFAULT_POLICY,
   BaselineScenario,
 } from '@/types';
 import { colors, spacing, typography } from '@/designTokens';
 
 const BASELINE_OPTIONS: { value: BaselineScenario; label: string }[] = [
-  { value: 'Current Law', label: 'Current Law' },
-  { value: 'Current Policy', label: 'Current Policy (2017 tax cuts extended)' },
+  { value: 'Current Law', label: '2017 tax cuts expired' },
+  { value: 'Current Policy', label: '2017 tax cuts extended' },
 ];
+
+const choices = (options: readonly string[]) =>
+  options.map((value) => ({ value, label: OPTION_LABELS[value] ?? value }));
 
 export function PolicyConfigInputs() {
   const {
@@ -31,10 +35,10 @@ export function PolicyConfigInputs() {
   } = useStore();
 
   const saltDisabled = policyConfig.saltRepealed;
-  // Without a cap there is nothing to double or phase out.
-  const capOptionsDisabled = saltDisabled || policyConfig.saltCap === 'Current Law (Uncapped)';
+  // Without a cap there is nothing to double, but the deduction can still phase out.
+  const marriageBonusDisabled = saltDisabled || policyConfig.saltCap === 'Current Law (Uncapped)';
   const amtDisabled = policyConfig.amtRepealed;
-  // We only have results without the marriage penalty for current law's amounts.
+  // We only have results without the marriage penalty for the amounts with the tax cuts expired.
   const marriagePenaltyDisabled =
     amtDisabled ||
     policyConfig.amtExemption !== DEFAULT_POLICY.amtExemption ||
@@ -83,7 +87,7 @@ export function PolicyConfigInputs() {
 
       <Select
         label="SALT cap"
-        data={[...SALT_CAP_OPTIONS].map((opt: string) => ({ value: opt, label: opt }))}
+        data={choices(SALT_CAP_OPTIONS)}
         value={policyConfig.saltCap}
         onChange={(value) => value && setPolicyConfig({ saltCap: value })}
         searchable
@@ -92,19 +96,19 @@ export function PolicyConfigInputs() {
 
       <Checkbox
         label="SALT marriage bonus"
-        checked={policyConfig.saltMarriageBonus && !capOptionsDisabled}
+        checked={policyConfig.saltMarriageBonus && !marriageBonusDisabled}
         onChange={(e) => setPolicyConfig({ saltMarriageBonus: e.currentTarget.checked })}
-        disabled={capOptionsDisabled}
+        disabled={marriageBonusDisabled}
         description="Double the SALT cap for married filers"
       />
 
       <Select
         label="SALT phaseout"
-        data={[...SALT_PHASEOUT_OPTIONS].map((opt: string) => ({ value: opt, label: opt }))}
-        value={capOptionsDisabled ? 'None' : policyConfig.saltPhaseout}
+        data={choices(SALT_PHASEOUT_OPTIONS)}
+        value={saltDisabled ? 'None' : policyConfig.saltPhaseout}
         onChange={(value) => value && setPolicyConfig({ saltPhaseout: value })}
         searchable
-        disabled={capOptionsDisabled}
+        disabled={saltDisabled}
       />
 
       <Text
@@ -128,7 +132,7 @@ export function PolicyConfigInputs() {
 
       <Select
         label="AMT exemption (2026 amounts)"
-        data={[...AMT_EXEMPTION_OPTIONS].map((opt: string) => ({ value: opt, label: opt }))}
+        data={choices(AMT_EXEMPTION_OPTIONS)}
         value={policyConfig.amtExemption}
         onChange={(value) => value && setPolicyConfig({ amtExemption: value })}
         searchable
@@ -137,7 +141,7 @@ export function PolicyConfigInputs() {
 
       <Select
         label="AMT phaseout threshold (2026 amounts)"
-        data={[...AMT_PHASEOUT_OPTIONS].map((opt: string) => ({ value: opt, label: opt }))}
+        data={choices(AMT_PHASEOUT_OPTIONS)}
         value={policyConfig.amtPhaseout}
         onChange={(value) => value && setPolicyConfig({ amtPhaseout: value })}
         searchable
@@ -149,7 +153,7 @@ export function PolicyConfigInputs() {
         checked={policyConfig.amtEliminateMarriagePenalty && !marriagePenaltyDisabled}
         onChange={(e) => setPolicyConfig({ amtEliminateMarriagePenalty: e.currentTarget.checked })}
         disabled={marriagePenaltyDisabled}
-        description="Set joint filers' AMT exemption and phaseout threshold to twice the single amounts. Only with current law amounts."
+        description="Set joint filers' AMT exemption and phaseout threshold to twice the single amounts. Only when both use the amounts with the 2017 tax cuts expired."
       />
 
       <Text
@@ -167,7 +171,7 @@ export function PolicyConfigInputs() {
 
       <Select
         label="Other 2017 tax cuts"
-        data={[...OTHER_TCJA_OPTIONS].map((opt: string) => ({ value: opt, label: opt }))}
+        data={choices(OTHER_TCJA_OPTIONS)}
         value={policyConfig.otherTcjaProvisionsExtended}
         onChange={(value) => value && setPolicyConfig({ otherTcjaProvisionsExtended: value })}
         description="Whether the 2017 tax cuts other than SALT and AMT are extended"

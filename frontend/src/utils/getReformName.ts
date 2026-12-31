@@ -14,7 +14,7 @@ export function getReformName(
   if (policyConfig.saltRepealed) {
     saltFull = 'salt_0_cap';
   } else if (policyConfig.saltCap === 'Current Law (Uncapped)') {
-    saltFull = 'salt_uncapped';
+    saltFull = policyConfig.saltPhaseout !== 'None' ? 'salt_uncapped_with_phaseout' : 'salt_uncapped';
   } else if (policyConfig.saltCap === '$15k') {
     if (policyConfig.saltMarriageBonus) {
       saltFull = policyConfig.saltPhaseout !== 'None'
@@ -49,8 +49,8 @@ export function getReformName(
     saltFull = 'salt_uncapped';
   }
 
-  // AMT component. In the stored names, "tcja" marks the amounts under current
-  // law and "pre_tcja" those under current policy.
+  // AMT component. In the stored names, "tcja" marks the amounts with the 2017
+  // tax cuts expired, and "pre_tcja" those with them extended.
   let amtSuffix: string;
   if (policyConfig.amtRepealed) {
     amtSuffix = '_amt_repealed';

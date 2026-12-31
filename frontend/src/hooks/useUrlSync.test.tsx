@@ -10,34 +10,25 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
-  vi.unstubAllGlobals();
   useStore.getState().reset();
   window.history.replaceState(null, '', '/');
 });
 
 const finishTimers = () => act(() => vi.advanceTimersByTime(100));
 
-/** Count reloads, which the test page can't do. */
-function watchReloads() {
-  const { location } = window;
-  const reload = vi.fn();
-  vi.stubGlobal('location', {
-    reload,
-    get pathname() { return location.pathname; },
-    get search() { return location.search; },
-    get hash() { return location.hash; },
-    set hash(value) { location.hash = value; },
+/** Open a link in the same tab. */
+const follow = (hash: string) =>
+  act(() => {
+    window.history.replaceState(null, '', hash);
+    window.dispatchEvent(new Event('hashchange'));
   });
-  vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
-  return reload;
-}
 
 it.each(['?', '#'])('takes the household out of an older link that has it after the %s, and keeps the baseline', (mark) => {
   window.history.replaceState(null, '', `/${mark}${FIRST}`);
   renderHook(() => useUrlSync());
   expect(useStore.getState().baselineScenario).toBe('Current Policy');
+  expect(window.location.search + window.location.hash).toBe('#baseline=Current+Policy');
   finishTimers();
-  expect(window.location.search).toBe('');
   expect(window.location.hash).toBe('#baseline=Current+Policy');
   act(() => useStore.getState().setBaselineScenario('Current Law'));
   finishTimers();
@@ -52,40 +43,23 @@ it('ignores a baseline it does not know', () => {
   expect(window.location.hash).toBe('#baseline=Current+Law');
 });
 
-it('opens a second older link in the same tab, even with a change still to write', () => {
-  const reload = watchReloads();
+it('takes the baseline from a second older link in the same tab, and nothing else', () => {
   window.history.replaceState(null, '', `/#${FIRST}`);
-  const page = renderHook(() => useUrlSync());
-  finishTimers();
-  act(() => useStore.getState().setBaselineScenario('Current Law'));
-  window.location.hash = SECOND;
-  // The change can be written before the page hears about the link, or after.
-  page.result.current.syncToUrl();
-  expect(window.location.hash).toBe(`#${SECOND}`);
-  finishTimers();
-  expect(window.location.hash).toBe(`#${SECOND}`);
-  expect(reload).toHaveBeenCalledTimes(1);
-
-  // What the reloaded page does.
-  page.unmount();
-  useStore.getState().reset();
   renderHook(() => useUrlSync());
+  finishTimers();
+  follow(`#${SECOND}`);
+  expect(useStore.getState().baselineScenario).toBe('Current Law');
+  expect(window.location.hash).toBe('#baseline=Current+Law');
   finishTimers();
   expect(window.location.hash).toBe('#baseline=Current+Law');
-  expect(reload).toHaveBeenCalledTimes(1);
 });
 
-it.each(['questions', 'section=questions'])('stays on the page for a link to #%s and back', (section) => {
-  const reload = watchReloads();
-  window.history.replaceState(null, '', '/#baseline=Current+Policy');
+it('stays on a section that opens in the same tab', () => {
   renderHook(() => useUrlSync());
   finishTimers();
-  for (const hash of [section, 'baseline=Current+Policy', section]) {
-    window.location.hash = hash;
-    finishTimers();
-    expect(window.location.hash).toBe(`#${hash}`);
-  }
-  expect(reload).not.toHaveBeenCalled();
+  follow('#questions');
+  finishTimers();
+  expect(window.location.hash).toBe('#questions');
 });
 
 it('sends an embedding page nothing', () => {

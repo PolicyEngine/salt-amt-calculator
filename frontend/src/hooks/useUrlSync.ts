@@ -4,39 +4,28 @@
  * Hook for keeping the baseline in the address.
  */
 
-import { useCallback, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useStore } from '@/store';
-import {
-  HOUSEHOLD,
-  householdParams,
-  moveHouseholdOutOfQuery,
-  reloadOnHouseholdLink,
-  setHouseholdParams,
-} from '@/householdAddress';
+import { baselineInAddress, dropHousehold, putBaselineInAddress } from '@/householdAddress';
 
 export function useUrlSync() {
   const { baselineScenario, setBaselineScenario } = useStore();
 
-  // Older links also hold a household. The page no longer uses it, and syncToUrl takes it out.
+  // Read the address now, and again when a link to this page opens in the same tab.
   useEffect(() => {
-    moveHouseholdOutOfQuery(HOUSEHOLD);
-    const baseline = new URLSearchParams(householdParams()).get('baseline');
-    if (baseline === 'Current Law' || baseline === 'Current Policy') {
-      setBaselineScenario(baseline);
-    }
+    const read = () => {
+      dropHousehold();
+      const baseline = baselineInAddress();
+      if (baseline) setBaselineScenario(baseline);
+    };
+    read();
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
   }, [setBaselineScenario]);
 
-  useEffect(reloadOnHouseholdLink, []);
-
-  const syncToUrl = useCallback(() => {
-    setHouseholdParams(new URLSearchParams({ baseline: baselineScenario }).toString());
-  }, [baselineScenario]);
-
-  // Sync to URL on state changes (debounced)
+  // Wait a moment, so the baseline just read is written, not the one before it.
   useEffect(() => {
-    const timeoutId = setTimeout(syncToUrl, 100);
+    const timeoutId = setTimeout(() => putBaselineInAddress(baselineScenario), 100);
     return () => clearTimeout(timeoutId);
-  }, [syncToUrl]);
-
-  return { syncToUrl };
+  }, [baselineScenario]);
 }

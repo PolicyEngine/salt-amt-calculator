@@ -26,12 +26,19 @@ export function NotesFooter() {
                 Enhanced CPS for 2024. They don&apos;t include behavioral responses.
               </Text>
               <Text size="sm" c={colors.text.secondary}>
-                The deficit and the average change per household count federal income tax only, not state taxes.
+                We calculated 2026 separately from the later years, and the results differ slightly by direction:
+                extending the 2017 tax cuts increases the ten-year deficit by $4.543 trillion, while letting them
+                expire reduces it by $4.545 trillion. The two should match.
+              </Text>
+              <Text size="sm" c={colors.text.secondary}>
+                The deficit and the average change per household count federal income tax only. The shares of
+                people better and worse off count net income, after all the taxes and benefits we model.
               </Text>
               <Text size="sm" c={colors.text.secondary}>
                 People are better or worse off if their household&apos;s net income changes by more than 0.05%.
-                Each income group has a tenth of people. The figures by income leave out households with
-                negative incomes.
+                That threshold isn&apos;t exact for net incomes near or below $1, which count as $1. The shares are
+                averages over the ten income groups, each with a tenth of people. The average changes by income
+                leave out households with negative incomes.
               </Text>
               <Text size="sm" c={colors.text.secondary}>
                 <Anchor

@@ -15,6 +15,7 @@ import {
 import { colors, spacing, typography } from '@/designTokens';
 import type { BaselineScenario, YearImpact } from '@/types';
 import { baselineName } from '@/utils/describePolicy';
+import { ChartTable } from './ChartTable';
 
 const FONT = { fontFamily: 'Inter, sans-serif', fontSize: 12 };
 
@@ -62,7 +63,7 @@ export function BudgetaryImpacts({ impacts, baselineScenario }: BudgetaryImpacts
 
       <Box style={{ width: '100%', minHeight: '400px' }}>
         <ResponsiveContainer width="100%" height={400}>
-          <BarChart data={data} margin={{ top: 30, right: 20, left: 20, bottom: 20 }}>
+          <BarChart aria-label="Change in federal revenue by year" data={data} margin={{ top: 30, right: 20, left: 20, bottom: 20 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.1)" />
             <XAxis dataKey="year" style={FONT} />
             <YAxis
@@ -72,13 +73,19 @@ export function BudgetaryImpacts({ impacts, baselineScenario }: BudgetaryImpacts
             />
             <Tooltip
               formatter={(value) => [billions(Number(value)), 'Change in federal revenue']}
-              contentStyle={{ fontFamily: 'Inter, sans-serif' }}
+              contentStyle={{ fontFamily: 'Inter, sans-serif', whiteSpace: 'normal' }}
+              wrapperStyle={{ maxWidth: 200 }}
             />
             <Bar dataKey="totalChange" fill={colors.primary[500]} isAnimationActive={false}>
               {showLabels && <LabelList dataKey="label" position="top" style={FONT} />}
             </Bar>
           </BarChart>
         </ResponsiveContainer>
+        <ChartTable
+          caption="Change in federal revenue by year"
+          columns={['Year', 'Change in federal revenue']}
+          rows={data.map(({ year, label }) => [year, label])}
+        />
       </Box>
     </Stack>
   );

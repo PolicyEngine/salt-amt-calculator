@@ -16,6 +16,9 @@ Object.defineProperty(window, 'matchMedia', {
   })),
 });
 
+// jsdom can't scroll, and Mantine scrolls to the chosen option
+Element.prototype.scrollIntoView = vi.fn();
+
 // Mock ResizeObserver
 class ResizeObserverMock {
   observe = vi.fn();

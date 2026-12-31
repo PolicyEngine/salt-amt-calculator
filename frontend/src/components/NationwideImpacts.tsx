@@ -9,7 +9,7 @@ import { useStore } from '@/store';
 import { baselineName, describePolicy } from '@/utils/describePolicy';
 
 export const NOTE =
-  'This tool was built in 2025, before that year\'s tax law passed. Here, "current law" means the 2017 tax cuts expired after 2025, which didn\'t happen.';
+  'This tool was built in 2025, before that year\'s tax law passed. It compares policies with letting the 2017 tax cuts expire after 2025, or with extending them. Neither is today\'s law.';
 
 export function NationwideImpacts() {
   const { policyConfig, baselineScenario } = useStore();
@@ -36,7 +36,9 @@ export function NationwideImpacts() {
       {impacts && impacts.some((impact) => impact.totalChange !== 0) && (
         <>
           <BudgetaryImpacts impacts={impacts} baselineScenario={baselineScenario} />
-          <DistributionalImpacts impact={impacts[0]} baselineScenario={baselineScenario} />
+          {impacts.map(({ year, incomes }) => incomes && (
+            <DistributionalImpacts key={year} year={year} incomes={incomes} baselineScenario={baselineScenario} />
+          ))}
         </>
       )}
     </Stack>
