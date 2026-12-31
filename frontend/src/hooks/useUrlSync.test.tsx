@@ -1,102 +1,70 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { useStore } from '@/store';
 import { useUrlSync } from './useUrlSync';
 
-const FIRST = 'state=NY&income=77777&propertyTax=9000&married=true&children=2&slide=3&baseline=Current+Policy';
-const SECOND = 'state=TX&income=55555&propertyTax=4000&married=false&children=1&slide=0&baseline=Current+Law';
+const ANSWERS = 'state=NY&income=77777&propertyTax=9000&married=true&children=2&slide=3';
+const EXTENDED = '#baseline=Current+Policy';
 
-beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
-  vi.useRealTimers();
   vi.restoreAllMocks();
-  vi.unstubAllGlobals();
   useStore.getState().reset();
   window.history.replaceState(null, '', '/');
 });
 
-const household = () => new URLSearchParams(window.location.hash.slice(1));
-const finishTimers = () => act(() => vi.advanceTimersByTime(100));
+const baseline = () => useStore.getState().baselineScenario;
 
-/** Count reloads, which the test page can't do. */
-function watchReloads() {
-  const { location } = window;
-  const reload = vi.fn();
-  vi.stubGlobal('location', {
-    reload,
-    get pathname() { return location.pathname; },
-    get search() { return location.search; },
-    get hash() { return location.hash; },
-    set hash(value) { location.hash = value; },
+/** Open the page at an address. */
+const load = (address: string) => {
+  window.history.replaceState(null, '', address);
+  renderHook(() => useUrlSync());
+};
+
+/** Open a link in the same tab, or go Back to one. */
+const follow = (hash: string) =>
+  act(() => {
+    window.history.replaceState(null, '', `/${hash}`);
+    window.dispatchEvent(new Event('hashchange'));
   });
-  vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
-  return reload;
-}
 
-it.each(['?', '#'])('reads a link with its household after the %s, and writes it after the #', (mark) => {
-  window.history.replaceState(null, '', `/${mark}${FIRST}`);
-  renderHook(() => useUrlSync());
-  expect(useStore.getState()).toMatchObject({
-    household: { stateCode: 'NY', employmentIncome: 77777, realEstateTaxes: 9000, isMarried: true, numChildren: 2 },
-    slideIndex: 3,
-    baselineScenario: 'Current Policy',
-  });
-  finishTimers();
-  expect(window.location.hash).toBe(`#${FIRST}`);
-  act(() => useStore.getState().setHousehold({ employmentIncome: 88888 }));
-  finishTimers();
-  expect(window.location.search).toBe('');
-  expect(household().get('income')).toBe('88888');
+it.each(['?', '#'])('takes the household out of an older link that has it after the %s, and keeps the baseline', (mark) => {
+  load(`/${mark}${ANSWERS}&baseline=Current+Policy`);
+  expect(baseline()).toBe('Current Policy');
+  expect(window.location.search + window.location.hash).toBe(EXTENDED);
 });
 
-it('opens a second household link in the same tab, even with a change still to write', () => {
-  const reload = watchReloads();
-  window.history.replaceState(null, '', `/#${FIRST}`);
-  const page = renderHook(() => useUrlSync());
-  finishTimers();
-  act(() => useStore.getState().setHousehold({ employmentIncome: 88888 }));
-  window.location.hash = SECOND;
-  // The change can be written before the page hears about the link, or after.
-  page.result.current.syncToUrl();
-  expect(window.location.hash).toBe(`#${SECOND}`);
-  finishTimers();
-  expect(window.location.hash).toBe(`#${SECOND}`);
-  expect(reload).toHaveBeenCalledTimes(1);
-
-  // What the reloaded page does.
-  page.unmount();
-  useStore.getState().reset();
-  renderHook(() => useUrlSync());
-  finishTimers();
-  expect(useStore.getState().household).toMatchObject({ stateCode: 'TX', employmentIncome: 55555 });
-  expect(window.location.hash).toBe(`#${SECOND}`);
-  expect(reload).toHaveBeenCalledTimes(1);
+it('ignores a baseline it does not know', () => {
+  load('/#baseline=Other');
+  expect(baseline()).toBe('Current Law');
+  expect(window.location.hash).toBe('');
 });
 
-it.each(['questions', 'section=questions'])('stays on the page for a link to #%s and back', (section) => {
-  const reload = watchReloads();
-  window.history.replaceState(null, '', `/#${FIRST}`);
-  renderHook(() => useUrlSync());
-  finishTimers();
-  for (const hash of [section, FIRST, section]) {
-    window.location.hash = hash;
-    finishTimers();
-    expect(window.location.hash).toBe(`#${hash}`);
-  }
-  act(() => useStore.getState().setHousehold({ employmentIncome: 88888 }));
-  finishTimers();
-  expect(household().get('income')).toBe('88888');
-  expect(reload).not.toHaveBeenCalled();
+it.each([
+  ['an older link with a baseline', `#${ANSWERS}&baseline=Current+Law`, '#baseline=Current+Law'],
+  ['an older link without one', `#${ANSWERS}`, ''],
+  ['an older link with an unknown one', `#${ANSWERS}&baseline=Other`, ''],
+  ['the address without one, on Back', '', ''],
+])('shows in the same tab what a new tab would for %s', (_label, link, address) => {
+  load(`/${EXTENDED}`);
+  expect(baseline()).toBe('Current Policy');
+  follow(link);
+  expect(baseline()).toBe('Current Law');
+  expect(window.location.hash).toBe(address);
+  follow(EXTENDED);
+  expect(baseline()).toBe('Current Policy');
 });
 
-it('sends an embedding page nothing, and still follows its slide', () => {
+it('keeps the baseline and the address for a section that opens in the same tab', () => {
+  load(`/${EXTENDED}`);
+  follow('#questions');
+  expect(baseline()).toBe('Current Policy');
+  expect(window.location.hash).toBe('#questions');
+});
+
+it('sends an embedding page nothing', () => {
   const post = vi.fn();
   vi.spyOn(window, 'parent', 'get').mockReturnValue({ postMessage: post } as unknown as Window);
-  window.history.replaceState(null, '', `/?embedded=true&${FIRST}`);
-  renderHook(() => useUrlSync());
-  finishTimers();
+  load(`/?embedded=true&${ANSWERS}`);
   expect(window.location.search).toBe('?embedded=true');
   expect(post).not.toHaveBeenCalled();
-  act(() => window.dispatchEvent(new MessageEvent('message', { data: { type: 'setParams', params: 'slide=5' } })));
-  expect(useStore.getState().slideIndex).toBe(5);
 });

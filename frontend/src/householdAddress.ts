@@ -1,92 +1,51 @@
 /**
- * The household goes after the # in the address. Browsers never send that part
- * to a server or to the next page. The ? part, where older links keep the
- * household, goes to both, and Google Analytics records it. Analytics can still
- * read the whole address when someone comes Back to a page the browser kept in
- * memory, so test that before turning Analytics on here.
+ * Older links to this page hold a household. The page no longer uses it, so a
+ * script takes it out of the address before anything else runs.
  */
 
-/** The names of a household's answers in the address. Some of them are enough. */
-export const HOUSEHOLD = ['state', 'income', 'propertyTax', 'married', 'children', 'slide', 'baseline'];
+import type { BaselineScenario } from '@/types';
 
 /**
- * Move an older link's household after the #. A short list of campaign tags
- * stays for Analytics, and so does the flag set by pages that embed this app.
- * Any other tag goes. The page runs this as an inline script before Analytics
- * loads, so it can't use anything outside itself: give it HOUSEHOLD.
+ * Take a household out of the address, before and after the #. The baseline
+ * stays, after the #, and so do a short list of campaign tags and the flag set
+ * by pages that embed this app. The page runs this as an inline script, so it
+ * can't use anything outside itself.
  */
-export function moveHouseholdOutOfQuery(names: string[]): void {
-  const { search, pathname, hash } = window.location;
+export function dropHousehold(): void {
+  const { pathname, search, hash } = window.location;
+  // A section, such as #questions, has no answers in it.
+  const holdsAnswers = hash.includes('=');
+  const known = (value: string | null) =>
+    value === 'Current Law' || value === 'Current Policy' ? value : null;
   const kept = new URLSearchParams();
-  const older = new URLSearchParams();
+  let baseline = holdsAnswers ? known(new URLSearchParams(hash.slice(1)).get('baseline')) : null;
   new URLSearchParams(search).forEach((value, key) => {
-    const stays = /^(utm_.*|embedded|gclid|gbraid|wbraid|dclid|fbclid|_gl)$/.test(key);
-    (stays ? kept : older).append(key, value);
+    if (/^(utm_.*|embedded|gclid|gbraid|wbraid|dclid|fbclid|_gl)$/.test(key)) kept.append(key, value);
+    if (key === 'baseline' && !baseline) baseline = known(value);
   });
-  if (!older.toString()) return;
-  // A newer link already has its household after the #. An older link's answers
-  // fill in any it lacks. Another tag, such as a newsletter's own, must not.
-  const newer = new URLSearchParams(hash.slice(1));
-  let moved = older;
-  if (names.some((name) => newer.get(name))) {
-    moved = newer;
-    for (const name of names) {
-      const value = older.get(name);
-      if (value && !newer.get(name)) newer.set(name, value);
-    }
-  }
+  const otherHash = holdsAnswers ? '' : hash;
+  const rest = baseline ? `#${new URLSearchParams({ baseline })}` : otherHash;
   const query = kept.toString();
-  // Analytics can wrap history.replaceState, which would show it the old address.
-  window.History.prototype.replaceState.call(
-    window.history,
-    window.history.state,
-    '',
-    `${pathname}${query && `?${query}`}#${moved}`,
-  );
+  const address = `${pathname}${query && `?${query}`}${rest}`;
+  if (address === `${pathname}${search}${hash}`) return;
+  // Next and Analytics wrap history.replaceState. The original doesn't show
+  // them the old address, and Next can't write it again a moment later.
+  window.History.prototype.replaceState.call(window.history, window.history.state, '', address);
 }
 
-/** What this page last read or wrote after the #. */
-let current = '';
-
-/** Whether someone has opened another household link in this tab since then. */
-const isNewHousehold = () => {
-  const { hash } = window.location;
-  const params = new URLSearchParams(hash.slice(1));
-  return hash !== current && HOUSEHOLD.some((name) => params.get(name));
-};
-
-/** The household in the address, if there is one. */
-export function householdParams(): string {
-  current = window.location.hash;
-  return current.slice(1);
+/** The baseline in the address, if there is one that the page knows. */
+export function baselineInAddress(): BaselineScenario | null {
+  const baseline = new URLSearchParams(window.location.hash.slice(1)).get('baseline');
+  return baseline === 'Current Law' || baseline === 'Current Policy' ? baseline : null;
 }
 
-/** Put a household in the address, or take it out if there is none to share. */
-export function setHouseholdParams(params: string): void {
-  // The page is about to reload with the new household, so leave it there.
-  if (isNewHousehold()) return;
+/** Put the baseline in the address, so a visitor can share it. */
+export function putBaselineInAddress(baseline: BaselineScenario): void {
   const { pathname, search } = window.location;
-  // Next wraps history.replaceState and writes the same address again a moment
-  // later, which could undo a link opened in between.
   window.History.prototype.replaceState.call(
     window.history,
     window.history.state,
     '',
-    `${pathname}${search}${params && `#${params}`}`,
+    `${pathname}${search}#${new URLSearchParams({ baseline })}`,
   );
-  current = window.location.hash;
-}
-
-/**
- * Load the household when a link to one opens in the same tab. Only the part
- * after the # changes then, so the browser doesn't load the page again itself.
- */
-export function reloadOnHouseholdLink(): () => void {
-  const reload = () => {
-    if (!isNewHousehold()) return;
-    window.scrollTo(0, 0);
-    window.location.reload();
-  };
-  window.addEventListener('hashchange', reload);
-  return () => window.removeEventListener('hashchange', reload);
 }

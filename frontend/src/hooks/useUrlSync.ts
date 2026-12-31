@@ -1,112 +1,29 @@
 'use client';
 
 /**
- * Hook for syncing state with URL parameters. An embedding page can set the slide with postMessage.
+ * Hook for taking the baseline from the address.
  */
 
-import { useEffect, useCallback } from 'react';
+import { useEffect } from 'react';
 import { useStore } from '@/store';
-import {
-  HOUSEHOLD,
-  householdParams,
-  moveHouseholdOutOfQuery,
-  reloadOnHouseholdLink,
-  setHouseholdParams,
-} from '@/householdAddress';
-import type { HouseholdInput, BaselineScenario } from '@/types';
-
-interface UrlParams {
-  state?: string;
-  income?: string;
-  propertyTax?: string;
-  married?: string;
-  children?: string;
-  slide?: string;
-  baseline?: string;
-}
+import { baselineInAddress, dropHousehold } from '@/householdAddress';
 
 export function useUrlSync() {
-  const {
-    household,
-    baselineScenario,
-    slideIndex,
-    setHousehold,
-    setBaselineScenario,
-    setSlideIndex,
-  } = useStore();
+  const setBaselineScenario = useStore((state) => state.setBaselineScenario);
 
-  // Parse URL params on mount
+  // Read the address now, and again when a link to this page opens in the same
+  // tab, or on Back and Forward. An address without a baseline means the first
+  // one, as it does when the page loads. A section, such as #questions, says nothing.
   useEffect(() => {
-    moveHouseholdOutOfQuery(HOUSEHOLD);
-    const params = new URLSearchParams(householdParams());
-    const urlParams: UrlParams = {
-      state: params.get('state') || undefined,
-      income: params.get('income') || undefined,
-      propertyTax: params.get('propertyTax') || undefined,
-      married: params.get('married') || undefined,
-      children: params.get('children') || undefined,
-      slide: params.get('slide') || undefined,
-      baseline: params.get('baseline') || undefined,
+    const read = () => {
+      const { hash } = window.location;
+      const isSection = hash !== '' && !hash.includes('=');
+      dropHousehold();
+      const baseline = baselineInAddress();
+      if (baseline || !isSection) setBaselineScenario(baseline ?? 'Current Law');
     };
-
-    // Apply URL params to state
-    const updates: Partial<HouseholdInput> = {};
-    if (urlParams.state) updates.stateCode = urlParams.state;
-    if (urlParams.income) updates.employmentIncome = parseInt(urlParams.income, 10);
-    if (urlParams.propertyTax) updates.realEstateTaxes = parseInt(urlParams.propertyTax, 10);
-    if (urlParams.married) updates.isMarried = urlParams.married === 'true';
-    if (urlParams.children) updates.numChildren = parseInt(urlParams.children, 10);
-
-    if (Object.keys(updates).length > 0) {
-      setHousehold(updates);
-    }
-
-    if (urlParams.slide) {
-      setSlideIndex(parseInt(urlParams.slide, 10));
-    }
-
-    if (urlParams.baseline && (urlParams.baseline === 'Current Law' || urlParams.baseline === 'Current Policy')) {
-      setBaselineScenario(urlParams.baseline as BaselineScenario);
-    }
-  }, [setHousehold, setBaselineScenario, setSlideIndex]);
-
-  useEffect(reloadOnHouseholdLink, []);
-
-  // Update URL when state changes
-  const syncToUrl = useCallback(() => {
-    const params = new URLSearchParams();
-    params.set('state', household.stateCode);
-    params.set('income', household.employmentIncome.toString());
-    params.set('propertyTax', household.realEstateTaxes.toString());
-    params.set('married', household.isMarried.toString());
-    params.set('children', household.numChildren.toString());
-    params.set('slide', slideIndex.toString());
-    params.set('baseline', baselineScenario);
-
-    setHouseholdParams(params.toString());
-  }, [household, slideIndex, baselineScenario]);
-
-  // Sync to URL on state changes (debounced)
-  useEffect(() => {
-    const timeoutId = setTimeout(syncToUrl, 100);
-    return () => clearTimeout(timeoutId);
-  }, [syncToUrl]);
-
-  // Listen for postMessage from parent
-  useEffect(() => {
-    const handleMessage = (event: MessageEvent) => {
-      if (event.data?.type === 'setParams') {
-        const params = new URLSearchParams(event.data.params);
-        const slide = params.get('slide');
-        if (slide) {
-          setSlideIndex(parseInt(slide, 10));
-        }
-      }
-    };
-
-    window.addEventListener('message', handleMessage);
-    return () => window.removeEventListener('message', handleMessage);
-  }, [setSlideIndex]);
-
-  return { syncToUrl };
+    read();
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, [setBaselineScenario]);
 }

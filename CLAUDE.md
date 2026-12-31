@@ -2,12 +2,12 @@
 
 ## Environment & Commands
 
-### Frontend (React + Vite + Mantine)
-- Install: `cd frontend && npm install`
-- Dev server: `cd frontend && npm run dev`
-- Build: `cd frontend && npm run build`
-- Tests: `cd frontend && npx vitest run`
-- Lint: `cd frontend && npm run lint`
+### Frontend (Next.js + Mantine)
+- Install: `cd frontend && bun install --frozen-lockfile`
+- Dev server: `cd frontend && bun run dev`
+- Build: `cd frontend && bun run build`
+- Tests: `cd frontend && bun run test`
+- Lint: `cd frontend && bun run lint`
 
 ### API (Modal + Python)
 - Deploy: `cd api && unset MODAL_TOKEN_ID MODAL_TOKEN_SECRET && modal deploy modal_app.py`
@@ -18,15 +18,15 @@
 - API: Modal (workspace: `policyengine`)
 
 ## Project Architecture
-- **frontend/**: React SPA with Vite, Mantine UI, Recharts, Zustand
-  - `src/components/slides/`: Slide components for the walkthrough
-  - `src/components/inputs/`: Household and policy config input panels
-  - `src/components/layout/`: Navigation, container, footer
+- **frontend/**: Next.js app with Mantine UI, Recharts, Zustand
+  - `src/components/NationwideImpacts.tsx`: The page's main column
+  - `src/components/charts/`: The two charts
+  - `src/components/inputs/`: Policy options panel
+  - `src/components/layout/`: Footer
   - `src/hooks/`: Custom hooks (URL sync, nationwide impacts data)
-  - `src/api/client.ts`: Modal API client
-  - `src/store.ts`: Zustand state management
+  - `src/store/`: Zustand state management
   - `public/data/`: Pre-computed nationwide impacts JSON files (2026-2035)
-- **api/**: Modal serverless Python API using PolicyEngine-US
+- **api/**: Modal serverless Python API using PolicyEngine-US.
   - Endpoints: health, calculate_single, calculate_salt_axis, calculate_income_axis, calculate_two_axes
 
 ## Code Style

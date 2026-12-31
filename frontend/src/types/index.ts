@@ -2,20 +2,6 @@
  * Type definitions for the SALT-AMT calculator.
  */
 
-export interface HouseholdInput {
-  stateCode: string;
-  isMarried: boolean;
-  numChildren: number;
-  childAges: number[];
-  employmentIncome: number;
-  realEstateTaxes: number;
-  qualifiedDividendIncome: number;
-  longTermCapitalGains: number;
-  shortTermCapitalGains: number;
-  deductibleMortgageInterest: number;
-  charitableCashDonations: number;
-}
-
 export interface PolicyConfig {
   saltCap: string;
   saltMarriageBonus: boolean;
@@ -25,68 +11,24 @@ export interface PolicyConfig {
   amtPhaseout: string;
   amtRepealed: boolean;
   amtEliminateMarriagePenalty: boolean;
-  behavioralResponses: boolean;
   otherTcjaProvisionsExtended: string;
 }
 
-export interface SinglePointResult {
-  householdNetIncome: number;
-  federalIncomeTax: number;
-  stateIncomeTax: number;
-  stateSalesTax: number;
-  saltDeduction: number;
-  reportedSalt: number;
-  regularTax: number;
-  amt: number;
-  taxableIncome: number;
-  amtIncome: number;
-  largerOfStateSalesOrIncomeTax: number;
-  stateIncomeTaxOverSalesTax: boolean;
+/** A policy's effect in one year. Only the first year has the effect on incomes. */
+export interface YearImpact {
+  year: number;
+  /** Change in federal income tax revenue, in dollars. */
+  totalChange: number;
+  incomes?: IncomeImpact;
 }
 
-export interface AxisResult {
-  axisValues: number[];
-  saltDeduction: number[];
-  regularTax: number[];
-  amt: number[];
-  incomeTax: number[];
-  taxableIncome: number[];
-  amtIncome: number[];
-  reportedSalt?: number[];
-  employmentIncome?: number[];
-  gap?: number[];
-}
-
-export interface TwoAxesResult {
-  employmentIncome: number[];
-  reportedSalt: number[];
-  regularTax: number[];
-  amt: number[];
-  saltDeduction: number[];
-  incomeTax: number[];
-  taxableIncome: number[];
-  amtIncome: number[];
-  amtBinds: boolean[];
-}
-
-export interface NationwideImpact {
-  reform: string;
-  totalIncomeChange: number;
-  pctBetterOff: number;
-  pctWorseOff: number;
-  incomeDistribution: Record<string, number>;
-  timeSeries?: { year: number; totalChange: number }[];
+export interface IncomeImpact {
+  percentBetterOff: number;
+  percentWorseOff: number;
+  incomeGroups: { group: string; change: number }[];
 }
 
 export type BaselineScenario = 'Current Law' | 'Current Policy';
-
-export const STATE_CODES = [
-  'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA',
-  'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD',
-  'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ',
-  'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC',
-  'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY',
-] as const;
 
 export const SALT_CAP_OPTIONS = [
   'Current Policy ($10k)',
@@ -96,12 +38,12 @@ export const SALT_CAP_OPTIONS = [
 ] as const;
 
 export const AMT_EXEMPTION_OPTIONS = [
-  'Current Law ($70,500 Single, $109,500 Joint)',
+  'Current Law ($70,600 Single, $109,800 Joint)',
   'Current Policy ($89,925 Single, $139,850 Joint)',
 ] as const;
 
 export const AMT_PHASEOUT_OPTIONS = [
-  'Current Law ($156,700 Single, $209,000 Joint)',
+  'Current Law ($156,900 Single, $209,200 Joint)',
   'Current Policy ($639,300 Single, $1,278,575 Joint)',
 ] as const;
 
@@ -110,34 +52,35 @@ export const SALT_PHASEOUT_OPTIONS = [
   '10% for income over 200k (400k joint)',
 ] as const;
 
-export const DEFAULT_HOUSEHOLD: HouseholdInput = {
-  stateCode: 'CA',
-  isMarried: true,
-  numChildren: 2,
-  childAges: [10, 8],
-  employmentIncome: 200000,
-  realEstateTaxes: 15000,
-  qualifiedDividendIncome: 0,
-  longTermCapitalGains: 0,
-  shortTermCapitalGains: 0,
-  deductibleMortgageInterest: 10000,
-  charitableCashDonations: 5000,
-};
-
 export const OTHER_TCJA_OPTIONS = [
   'Current Law',
   'Current Policy (Extended)',
 ] as const;
 
+/**
+ * What the page calls each option. The stored results say "current law" and
+ * "current policy", but neither is the law any more.
+ */
+export const OPTION_LABELS: Record<string, string> = {
+  'Current Policy ($10k)': '$10k (set by the 2017 tax cuts)',
+  'Current Law (Uncapped)': 'No cap',
+  'Current Law ($70,600 Single, $109,800 Joint)': '2017 tax cuts expired ($70,600 single, $109,800 joint)',
+  'Current Policy ($89,925 Single, $139,850 Joint)': '2017 tax cuts extended ($89,925 single, $139,850 joint)',
+  'Current Law ($156,900 Single, $209,200 Joint)': '2017 tax cuts expired ($156,900 single, $209,200 joint)',
+  'Current Policy ($639,300 Single, $1,278,575 Joint)': '2017 tax cuts extended ($639,300 single, $1,278,575 joint)',
+  'Current Law': 'Expired',
+  'Current Policy (Extended)': 'Extended',
+};
+
+/** The page opens on the $10,000 cap, with the other 2017 tax cuts expired. */
 export const DEFAULT_POLICY: PolicyConfig = {
-  saltCap: 'Current Law (Uncapped)',
+  saltCap: 'Current Policy ($10k)',
   saltMarriageBonus: false,
   saltPhaseout: 'None',
   saltRepealed: false,
-  amtExemption: 'Current Law ($70,500 Single, $109,500 Joint)',
-  amtPhaseout: 'Current Law ($156,700 Single, $209,000 Joint)',
+  amtExemption: 'Current Law ($70,600 Single, $109,800 Joint)',
+  amtPhaseout: 'Current Law ($156,900 Single, $209,200 Joint)',
   amtRepealed: false,
   amtEliminateMarriagePenalty: false,
-  behavioralResponses: false,
   otherTcjaProvisionsExtended: 'Current Law',
 };

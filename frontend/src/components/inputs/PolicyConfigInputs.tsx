@@ -5,6 +5,7 @@
  */
 
 import { Stack, Select, Checkbox, Text } from '@mantine/core';
+import { putBaselineInAddress } from '@/householdAddress';
 import { useStore } from '@/store';
 import {
   SALT_CAP_OPTIONS,
@@ -12,14 +13,19 @@ import {
   AMT_PHASEOUT_OPTIONS,
   SALT_PHASEOUT_OPTIONS,
   OTHER_TCJA_OPTIONS,
+  OPTION_LABELS,
+  DEFAULT_POLICY,
   BaselineScenario,
 } from '@/types';
 import { colors, spacing, typography } from '@/designTokens';
 
 const BASELINE_OPTIONS: { value: BaselineScenario; label: string }[] = [
-  { value: 'Current Law', label: 'Current Law' },
-  { value: 'Current Policy', label: 'Current Policy (TCJA Extended)' },
+  { value: 'Current Law', label: '2017 tax cuts expired' },
+  { value: 'Current Policy', label: '2017 tax cuts extended' },
 ];
+
+const choices = (options: readonly string[]) =>
+  options.map((value) => ({ value, label: OPTION_LABELS[value] ?? value }));
 
 export function PolicyConfigInputs() {
   const {
@@ -29,8 +35,21 @@ export function PolicyConfigInputs() {
     setBaselineScenario,
   } = useStore();
 
+  // Write the address at once: a later write could replace a link opened in between.
+  const chooseBaseline = (baseline: BaselineScenario) => {
+    setBaselineScenario(baseline);
+    putBaselineInAddress(baseline);
+  };
+
   const saltDisabled = policyConfig.saltRepealed;
+  // Without a cap there is nothing to double, but the deduction can still phase out.
+  const marriageBonusDisabled = saltDisabled || policyConfig.saltCap === 'Current Law (Uncapped)';
   const amtDisabled = policyConfig.amtRepealed;
+  // We only have results without the marriage penalty for the amounts with the tax cuts expired.
+  const marriagePenaltyDisabled =
+    amtDisabled ||
+    policyConfig.amtExemption !== DEFAULT_POLICY.amtExemption ||
+    policyConfig.amtPhaseout !== DEFAULT_POLICY.amtPhaseout;
 
   return (
     <Stack gap={spacing.md}>
@@ -50,15 +69,8 @@ export function PolicyConfigInputs() {
         label="Baseline"
         data={BASELINE_OPTIONS}
         value={baselineScenario}
-        onChange={(value) => value && setBaselineScenario(value as BaselineScenario)}
+        onChange={(value) => value && chooseBaseline(value as BaselineScenario)}
         searchable
-      />
-
-      <Checkbox
-        label="Behavioral responses"
-        checked={policyConfig.behavioralResponses}
-        onChange={(e) => setPolicyConfig({ behavioralResponses: e.currentTarget.checked })}
-        description="Include behavioral responses to tax changes"
       />
 
       <Text
@@ -82,7 +94,7 @@ export function PolicyConfigInputs() {
 
       <Select
         label="SALT cap"
-        data={[...SALT_CAP_OPTIONS].map((opt: string) => ({ value: opt, label: opt }))}
+        data={choices(SALT_CAP_OPTIONS)}
         value={policyConfig.saltCap}
         onChange={(value) => value && setPolicyConfig({ saltCap: value })}
         searchable
@@ -91,19 +103,19 @@ export function PolicyConfigInputs() {
 
       <Checkbox
         label="SALT marriage bonus"
-        checked={policyConfig.saltMarriageBonus}
+        checked={policyConfig.saltMarriageBonus && !marriageBonusDisabled}
         onChange={(e) => setPolicyConfig({ saltMarriageBonus: e.currentTarget.checked })}
-        disabled={saltDisabled || policyConfig.saltCap === 'Current Law (Uncapped)'}
+        disabled={marriageBonusDisabled}
         description="Double the SALT cap for married filers"
       />
 
       <Select
         label="SALT phaseout"
-        data={[...SALT_PHASEOUT_OPTIONS].map((opt: string) => ({ value: opt, label: opt }))}
-        value={policyConfig.saltPhaseout}
+        data={choices(SALT_PHASEOUT_OPTIONS)}
+        value={saltDisabled ? 'None' : policyConfig.saltPhaseout}
         onChange={(value) => value && setPolicyConfig({ saltPhaseout: value })}
         searchable
-        disabled={saltDisabled || policyConfig.saltCap === 'Current Law (Uncapped)'}
+        disabled={saltDisabled}
       />
 
       <Text
@@ -126,8 +138,8 @@ export function PolicyConfigInputs() {
       />
 
       <Select
-        label="AMT exemption"
-        data={[...AMT_EXEMPTION_OPTIONS].map((opt: string) => ({ value: opt, label: opt }))}
+        label="AMT exemption (2026 amounts)"
+        data={choices(AMT_EXEMPTION_OPTIONS)}
         value={policyConfig.amtExemption}
         onChange={(value) => value && setPolicyConfig({ amtExemption: value })}
         searchable
@@ -135,8 +147,8 @@ export function PolicyConfigInputs() {
       />
 
       <Select
-        label="AMT phaseout"
-        data={[...AMT_PHASEOUT_OPTIONS].map((opt: string) => ({ value: opt, label: opt }))}
+        label="AMT phaseout threshold (2026 amounts)"
+        data={choices(AMT_PHASEOUT_OPTIONS)}
         value={policyConfig.amtPhaseout}
         onChange={(value) => value && setPolicyConfig({ amtPhaseout: value })}
         searchable
@@ -145,10 +157,10 @@ export function PolicyConfigInputs() {
 
       <Checkbox
         label="Eliminate AMT marriage penalty"
-        checked={policyConfig.amtEliminateMarriagePenalty}
+        checked={policyConfig.amtEliminateMarriagePenalty && !marriagePenaltyDisabled}
         onChange={(e) => setPolicyConfig({ amtEliminateMarriagePenalty: e.currentTarget.checked })}
-        disabled={amtDisabled}
-        description="Double the AMT exemption and phaseout thresholds for joint filers"
+        disabled={marriagePenaltyDisabled}
+        description="Set joint filers' AMT exemption and phaseout threshold to twice the single amounts. Only when both use the amounts with the 2017 tax cuts expired."
       />
 
       <Text
@@ -165,11 +177,11 @@ export function PolicyConfigInputs() {
       </Text>
 
       <Select
-        label="Other TCJA provisions"
-        data={[...OTHER_TCJA_OPTIONS].map((opt: string) => ({ value: opt, label: opt }))}
+        label="Other 2017 tax cuts"
+        data={choices(OTHER_TCJA_OPTIONS)}
         value={policyConfig.otherTcjaProvisionsExtended}
         onChange={(value) => value && setPolicyConfig({ otherTcjaProvisionsExtended: value })}
-        description="Whether non-SALT/AMT TCJA provisions are extended"
+        description="Whether the 2017 tax cuts other than SALT and AMT are extended"
       />
     </Stack>
   );
